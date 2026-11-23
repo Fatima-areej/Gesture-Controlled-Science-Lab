@@ -1,0 +1,10 @@
+MediaPipe: Google's free hand-tracking library. 
+You give it a picture and it tells you where the 21 hand points are.
+
+wasm (WebAssembly): MediaPipe's engine, written in C++ and compiled 
+so it runs fast inside the browser. JavaScript alone would be too slow. 
+This is the public/wasm/ folder.
+
+.task file: the trained AI model, 
+the "brain" Google already trained on thousands of hand photos. 
+The wasm engine uses this file to find hands.

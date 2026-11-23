@@ -1,0 +1,424 @@
+/* =====================================================================
+   LAB NOTEBOOK THEME
+   All colors and fonts live here as variables. Every screen uses them,
+   so a second theme (e.g. Chalkboard) only needs new values later.
+   ===================================================================== */
+:root {
+  --paper: #f2f6ef;            /* engineering grid paper */
+  --grid-major: #c9dcc7;
+  --grid-minor: #dfe9dd;
+  --margin-line: rgba(230, 57, 70, 0.35);
+  --ink: #1d3557;              /* blue pen: main text, outlines */
+  --ink-soft: #5b6b82;         /* pencil: secondary text */
+  --red-pen: #e63946;          /* highlights, circles, active things */
+  --sticky: #fff3a6;           /* sticky note */
+  --tape: rgba(238, 218, 160, 0.82);
+  --card: #fffdf8;             /* index cards, labels */
+  --card-rule: rgba(29, 53, 87, 0.12);
+  --shadow: 0 6px 14px rgba(29, 53, 87, 0.16);
+  --font-hand: 'Caveat', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-body);
+  /* red margin line + big grid squares + small grid squares */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 63px, var(--margin-line) 63px, var(--margin-line) 65px, transparent 65px),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 100% 100%, 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+/* 3D view fills the whole window (transparent) */
+#scene-container {
+  position: fixed;
+  inset: 0;
+}
+/* Soft shadow under every 3D model, as if it lies on the notebook page.
+   (Only the WebGL canvas, not the HTML labels.) Remove this rule if the app gets slow. */
+#scene-container > canvas {
+  filter: drop-shadow(0 14px 16px rgba(29, 53, 87, 0.22));
+}
+
+/* Keyboard keys, drawn like little boxes in pen */
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  margin-right: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 7px 5px 6px;
+  background: var(--card);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* ================= Top-left: page heading ================= */
+#topic-card {
+  position: fixed;
+  top: 18px;
+  left: 84px;
+  pointer-events: none;
+}
+#topic-page {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+#topic-name {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 58px;
+  line-height: 0.95;
+}
+.pen-underline {
+  display: block;
+  width: 220px;
+  height: 12px;
+  margin: 2px 0 6px;
+}
+.pen-underline path {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+#topic-subtitle {
+  font-size: 15px;
+  font-weight: 500;
+}
+#topic-keys {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+
+/* ================= Top-right: paper tabs ================= */
+#topic-tabs {
+  position: fixed;
+  top: 0;
+  right: 32px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px 10px;
+  background: var(--tab-color);
+  border-radius: 0 0 10px 10px;
+  box-shadow: var(--shadow);
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 24px;
+  opacity: 0.72;
+  transition: padding 0.2s, opacity 0.2s;
+}
+.tab.active {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  opacity: 1;
+}
+
+/* ================= Left: sticky note (color key) ================= */
+#legend {
+  position: fixed;
+  left: 84px;
+  top: 50%;
+  width: 240px;
+  padding: 20px 18px 16px;
+  background: var(--sticky);
+  box-shadow: var(--shadow);
+  transform: translateY(-50%) rotate(-2deg);
+  font-size: 14px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+/* piece of tape holding the note */
+#legend::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 30%;
+  width: 40%;
+  height: 24px;
+  background: var(--tape);
+  transform: rotate(3deg);
+}
+#legend.visible {
+  opacity: 1;
+}
+#legend strong {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-hand);
+  font-size: 26px;
+  line-height: 1;
+}
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+.legend-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+}
+#legend p {
+  margin: 12px 0 0;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--ink-soft);
+}
+
+/* ================= Right side: "How to use" index card (static) ================= */
+#guide-card {
+  position: fixed;
+  right: 30px;
+  bottom: 290px; /* sits just above the camera photo */
+  width: 270px;
+  padding: 8px 14px 10px;
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(transparent 0 21px, var(--card-rule) 21px 22px);
+  background-position: 0 34px;
+  box-shadow: var(--shadow);
+  transform: rotate(-1.2deg);
+  pointer-events: none;
+}
+#guide-card strong {
+  display: block;
+  font-family: var(--font-hand);
+  font-size: 24px;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+/* each row: icon | (what to do, then → what happens on the next line) */
+#hint-text {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 5px 6px;
+  align-items: start;
+  font-family: var(--font-hand);
+  font-size: 18px;
+  line-height: 1.05;
+}
+.hint-icon {
+  font-family: var(--font-body);
+  font-size: 13px;
+  padding-top: 2px;
+  text-align: center;
+}
+.hint-action {
+  display: block;
+  font-weight: 700;
+  color: var(--ink);
+}
+.hint-result {
+  display: block;
+  color: var(--red-pen);
+}
+
+/* Live words under the camera photo: one per hand, circled in red pen when recognized */
+.chip {
+  display: inline-block;
+  margin: 0 4px;
+  padding: 0 8px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  border: 2px solid transparent;
+}
+.chip.active {
+  color: var(--red-pen);
+  border-color: var(--red-pen);
+  border-radius: 50% 45% 52% 48% / 60% 55% 62% 58%;
+}
+
+/* pull-apart progress (under the photo): a red pen line drawn over a dashed pencil guide */
+#pull-meter {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: 10px;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, var(--ink-soft) 50%, transparent 0) center / 12px 2px repeat-x;
+}
+#pull-meter.visible {
+  display: block;
+}
+#pull-fill {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  height: 4px;
+  width: 0%;
+  border-radius: 2px;
+  background: var(--red-pen);
+  transition: width 0.1s;
+}
+
+/* ================= Bottom-right: webcam as a taped photo ================= */
+#camera-box {
+  position: fixed;
+  right: 28px;
+  bottom: 26px;
+  width: 250px;
+  padding: 10px 10px 0;
+  background: #fff;
+  box-shadow: var(--shadow);
+  transform: rotate(2.5deg);
+}
+#camera-box::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 35%;
+  width: 30%;
+  height: 24px;
+  background: var(--tape);
+  transform: rotate(-4deg);
+  z-index: 1;
+}
+.photo {
+  position: relative;
+  width: 230px;
+  height: 172px; /* 4:3, same shape as the 640x480 video, so the skeleton lines up */
+  overflow: hidden;
+  background: #2b2f36;
+}
+#webcam,
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1); /* mirrored like a selfie */
+}
+#tracking-badge {
+  padding: 4px 0 8px;
+  text-align: center;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--ink-soft);
+}
+#tracking-badge.on {
+  color: var(--ink);
+}
+
+/* ================= Pointing cursor: pen-tip ring ================= */
+#cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s, width 0.15s, height 0.15s, border-color 0.15s, background 0.15s;
+}
+#cursor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+#cursor.visible {
+  opacity: 1;
+}
+#cursor.on-part {
+  width: 46px;
+  height: 46px;
+  border-color: var(--red-pen);
+  background: rgba(230, 57, 70, 0.12);
+}
+#cursor.on-part::after {
+  background: var(--red-pen);
+}
+
+/* ================= Tooltip: an index card ================= */
+#part-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  max-width: 330px;
+  padding: 8px 16px 10px;
+  background-color: var(--card);
+  /* ruled lines, like an index card */
+  background-image: repeating-linear-gradient(transparent 0 21px, var(--card-rule) 21px 22px);
+  background-position: 0 38px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#part-label.visible {
+  opacity: 1;
+}
+#part-label strong {
+  display: block;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 27px;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+#part-label div {
+  font-size: 13px;
+  line-height: 22px;
+}
+
+/* ================= Notes attached to 3D parts ================= */
+.model-label {
+  padding: 0 9px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px 8px 4px 7px;
+  box-shadow: 0 3px 6px rgba(29, 53, 87, 0.15);
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* Small letters on DNA bases (A, T, G, C) */
+.base-label {
+  padding: 0 6px;
+  font-size: 17px;
+}

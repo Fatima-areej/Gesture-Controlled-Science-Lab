@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gesture Science Lab</title>
+    <!-- Fonts: handwriting for titles/notes, clean font for facts (offline: falls back to system fonts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Three.js puts its 3D canvas in here (transparent, so the grid paper shows through) -->
+    <div id="scene-container"></div>
+
+    <!-- Top-left: notebook page heading -->
+    <header id="topic-card">
+      <div id="topic-page">Science lab</div>
+      <h1 id="topic-name">Loading…</h1>
+      <svg class="pen-underline" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M2 8 Q 30 2 60 7 T 120 6 T 180 7 T 218 4" />
+      </svg>
+      <div id="topic-subtitle"></div>
+      <div id="topic-keys">
+        <span id="variant-keys"><kbd>←</kbd><kbd>→</kbd> change</span>
+        <span><kbd>R</kbd> reset</span>
+      </div>
+    </header>
+
+    <!-- Top-right: paper tabs, one per topic -->
+    <nav id="topic-tabs"></nav>
+
+    <!-- Left: sticky note with the color key -->
+    <aside id="legend"></aside>
+
+    <!-- Right side: index card with every gesture (always the same) -->
+    <aside id="guide-card">
+      <strong>How to use</strong>
+      <div id="hint-text"></div>
+    </aside>
+
+    <div id="cursor"></div>
+    <div id="part-label"></div>
+
+    <!-- Bottom-right: webcam taped in like a photo. Caption = what the camera sees right now -->
+    <div id="camera-box">
+      <div class="photo">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div id="tracking-badge">Loading hand tracker…</div>
+      <div id="pull-meter"><div id="pull-fill"></div></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
