@@ -39,7 +39,8 @@ function isClipped(hit) {
     : planes.some((p) => p.distanceToPoint(hit.point) < 0)
 }
 
-// Point with the index finger → cursor on screen → ray into the 3D scene → hovered part
+// Point with the index finger (or hover with the mouse) → ray into the 3D scene → hovered part.
+// The finger wins when both are used. The mouse uses the normal arrow, so the ring is only for the finger.
 export class Pointer {
   constructor(camera, cursorEl, labelEl) {
     this.camera = camera
@@ -47,39 +48,71 @@ export class Pointer {
     this.labelEl = labelEl
     this.raycaster = new THREE.Raycaster()
     this.ndc = new THREE.Vector2() // cursor in "normalized device coordinates" (-1 to +1)
-    this.pos = null                // smoothed cursor position (0 to 1)
+    this.handPos = null            // smoothed fingertip position on screen (0 to 1), null = not pointing
+    this.mousePos = null           // mouse position on screen (0 to 1), null = no mouse hover
     this.hovered = null            // the part under the cursor
+    this.lastPart = null           // the last part pointed at, and when (for voice: "what is THIS?")
+    this.lastPartTime = 0
   }
 
+  // The part under the finger now, or the one pointed at in the last `ms` milliseconds.
+  // Speech is recognized a moment after it is said, so the hand may already be down.
+  recentPart(ms) {
+    if (this.hovered) return this.hovered
+    const part = this.lastPart
+    if (part && performance.now() - this.lastPartTime < ms && isShown(part)) return part
+    return null
+  }
+
+  // Call on every new camera frame: moves the finger cursor.
   // enabled = false while grabbing/zooming/pulling, so pointing doesn't interfere
-  update(hands, target, enabled) {
+  updateHand(hands, enabled) {
     const hand = enabled ? hands.find((h) => h.gesture === 'point') : null
     if (!hand) {
-      this.hide()
+      this.handPos = null
       return
     }
 
-    // 1. Index fingertip → screen position (mirrored, with active area)
+    // Index fingertip → screen position (mirrored, with active area), smoothed
     const s = POINTER_SETTINGS
     const tip = hand.points[8]
     const x = mapToScreen(1 - tip.x, s.margin)
     const y = mapToScreen(tip.y, s.margin)
-    if (!this.pos) {
-      this.pos = { x, y }
+    if (!this.handPos) {
+      this.handPos = { x, y }
     } else {
       const k = 1 - s.smoothing
-      this.pos.x += (x - this.pos.x) * k
-      this.pos.y += (y - this.pos.y) * k
+      this.handPos.x += (x - this.handPos.x) * k
+      this.handPos.y += (y - this.handPos.y) * k
+    }
+  }
+
+  // Mouse hover position (0 to 1), or null when the mouse leaves or starts dragging
+  setMouse(pos) {
+    this.mousePos = pos
+  }
+
+  // Call on every animation frame: finds the part under the finger (or mouse).
+  // Done every frame, so the label also changes when the model turns under a still cursor.
+  update(target) {
+    const pos = this.handPos || this.mousePos
+    if (!pos) {
+      this.hide()
+      return
     }
 
-    // 2. Ray from the camera through the cursor
-    this.ndc.set(this.pos.x * 2 - 1, -(this.pos.y * 2 - 1))
+    // Ray from the camera through the cursor
+    this.ndc.set(pos.x * 2 - 1, -(pos.y * 2 - 1))
     this.raycaster.setFromCamera(this.ndc, this.camera)
     const hits = this.raycaster.intersectObject(target, true)
     const hit = hits.find((h) => isShown(h.object) && !isClipped(h)) // closest hit that is actually visible
     this.setHovered(hit ? findPart(hit.object) : null)
+    if (this.hovered) {
+      this.lastPart = this.hovered
+      this.lastPartTime = performance.now()
+    }
 
-    this.draw()
+    this.draw(pos, !!this.handPos)
   }
 
   setHovered(part) {
@@ -105,12 +138,12 @@ export class Pointer {
     }
   }
 
-  // Move the cursor ring and the label on screen
-  draw() {
-    const px = this.pos.x * window.innerWidth
-    const py = this.pos.y * window.innerHeight
+  // Move the cursor ring (finger only) and the label on screen
+  draw(pos, showRing) {
+    const px = pos.x * window.innerWidth
+    const py = pos.y * window.innerHeight
     this.cursorEl.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`
-    this.cursorEl.classList.add('visible')
+    this.cursorEl.classList.toggle('visible', showRing)
     this.cursorEl.classList.toggle('on-part', this.hovered !== null)
 
     if (this.hovered) {
@@ -126,7 +159,6 @@ export class Pointer {
 
   hide() {
     this.setHovered(null)
-    this.pos = null
     this.cursorEl.classList.remove('visible', 'on-part')
     this.labelEl.classList.remove('visible')
   }

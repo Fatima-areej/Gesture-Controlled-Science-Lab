@@ -19,6 +19,10 @@ export const INTERACTION_SETTINGS = {
   pullCatchUp: 3,          // soft takeover: how fast it switches from "continue" to "direct" as hands move
   pullSmoothing: 0.2,      // how fast the pull-apart follows the hands
   highlightGrow: 1.08,     // model grows 8% while held, as feedback
+  // The numbers above were tuned "per camera frame". The camera gives about 30 frames per second,
+  // so animations use this rate to look the same at any screen frame rate (60 Hz, 144 Hz…).
+  tunedRate: 30,
+  mouseRotateSpeed: Math.PI, // dragging across the whole screen height turns the model half a turn
 }
 
 // Keeps an angle between -π and +π (so going from 179° to -179° counts as 2°, not 358°)
@@ -55,7 +59,8 @@ function directPull(distance) {
 }
 
 // Turns gestures into actions on a 3D object.
-// mode: 'idle', 'grab' (one hand spins), 'zoom' (two pinches), 'pull' (two open palms)
+// mode: 'idle', 'grab' (one hand spins), 'zoom' (two pinches), 'pull' (two open palms),
+//       'mouse' (mouse or touch is dragging)
 export class Interaction {
   constructor(target) {
     this.mode = 'idle'
@@ -124,19 +129,75 @@ export class Interaction {
       }
     }
 
-    // 4. Nothing happening → start a grab, or let the spin slow down
-    if (this.mode === 'idle') {
-      if (pinching.length === 1) {
-        this.grab(pinching[0].side, readHand(pinching[0].points, aspect))
-      } else {
-        this.spin.x *= s.inertia
-        this.spin.y *= s.inertia
-        this.spin.z *= s.inertia
-        this.applySpin()
-      }
+    // 4. Nothing happening → start a grab (the spin slowing down happens in tick)
+    if (this.mode === 'idle' && pinching.length === 1) {
+      this.grab(pinching[0].side, readHand(pinching[0].points, aspect))
     }
+  }
 
-    this.updateSmoothValues()
+  // Call on every animation frame (also without a camera): spin slows down after release,
+  // zoom and pull-apart glide to their targets. dt = seconds since the last frame.
+  tick(dt) {
+    const s = INTERACTION_SETTINGS
+    const frames = dt * s.tunedRate // how many "camera frames" of time passed
+    if (this.mode === 'idle') {
+      const decay = Math.pow(s.inertia, frames)
+      this.spin.x *= decay
+      this.spin.y *= decay
+      this.spin.z *= decay
+      this.applySpin(frames)
+    }
+    this.updateSmoothValues(frames)
+  }
+
+  // ---------- Mouse and touch ----------
+
+  mouseStart() {
+    this.stop()
+    this.mode = 'mouse'
+    this.spin = { x: 0, y: 0, z: 0 }
+    this.highlighted = true
+    this.lastMouseMove = performance.now()
+  }
+
+  // dx, dy = how far the mouse moved, as a part of the screen height. dt = seconds since the last move.
+  mouseRotate(dx, dy, dt) {
+    const s = INTERACTION_SETTINGS
+    const ax = dy * s.mouseRotateSpeed
+    const ay = dx * s.mouseRotateSpeed
+    this.target.rotateOnWorldAxis(AXIS_X, ax)
+    this.target.rotateOnWorldAxis(AXIS_Y, ay)
+    // Remember the speed, so the model keeps turning when the mouse lets go mid-move ("throw")
+    const frames = Math.max(dt, 1 / 120) * s.tunedRate
+    this.spin.x = (this.spin.x + clamp(ax / frames, -s.maxSpin, s.maxSpin)) / 2
+    this.spin.y = (this.spin.y + clamp(ay / frames, -s.maxSpin, s.maxSpin)) / 2
+    this.lastMouseMove = performance.now()
+  }
+
+  mouseEnd() {
+    if (this.mode !== 'mouse') return
+    // Held still before letting go = no throw
+    if (performance.now() - this.lastMouseMove > 80) this.spin = { x: 0, y: 0, z: 0 }
+    this.mode = 'idle'
+    this.highlighted = false
+  }
+
+  // Zoom by a factor (scroll wheel, touch pinch, voice). Returns false if already at the limit.
+  zoomBy(factor) {
+    const s = INTERACTION_SETTINGS
+    const before = this.targetZoom
+    this.targetZoom = clamp(before * factor, s.minZoom, s.maxZoom)
+    return this.targetZoom !== before
+  }
+
+  setZoom(zoom) {
+    const s = INTERACTION_SETTINGS
+    this.targetZoom = clamp(zoom, s.minZoom, s.maxZoom)
+  }
+
+  // Pull apart from the mouse (right-drag, double-click) or voice: 0 = closed, 1 = open
+  setPull(amount) {
+    this.targetPull = clamp(amount, 0, 1)
   }
 
   // ---------- One hand: grab and spin ----------
@@ -242,17 +303,21 @@ export class Interaction {
     this.pull = 0
   }
 
-  applySpin() {
-    this.target.rotateOnWorldAxis(AXIS_X, this.spin.x)
-    this.target.rotateOnWorldAxis(AXIS_Y, this.spin.y)
-    this.target.rotateOnWorldAxis(AXIS_Z, this.spin.z)
+  // frames = how many camera frames of spin to apply (1 while a hand is turning it)
+  applySpin(frames = 1) {
+    this.target.rotateOnWorldAxis(AXIS_X, this.spin.x * frames)
+    this.target.rotateOnWorldAxis(AXIS_Y, this.spin.y * frames)
+    this.target.rotateOnWorldAxis(AXIS_Z, this.spin.z * frames)
   }
 
-  // Zoom and pull move smoothly towards their targets instead of jumping
-  updateSmoothValues() {
+  // Zoom and pull move smoothly towards their targets instead of jumping.
+  // "Move 30% of the way per camera frame", adjusted for how much time really passed.
+  updateSmoothValues(frames) {
     const s = INTERACTION_SETTINGS
-    this.zoom += (this.targetZoom - this.zoom) * s.zoomSmoothing
-    this.pull += (this.targetPull - this.pull) * s.pullSmoothing
+    const zoomStep = 1 - Math.pow(1 - s.zoomSmoothing, frames)
+    const pullStep = 1 - Math.pow(1 - s.pullSmoothing, frames)
+    this.zoom += (this.targetZoom - this.zoom) * zoomStep
+    this.pull += (this.targetPull - this.pull) * pullStep
     const grow = this.highlighted ? s.highlightGrow : 1
     this.target.scale.setScalar(this.zoom * grow)
   }

@@ -4,6 +4,7 @@ import { HandReader } from './gestures/detector.js'
 import { createScene } from './scene/scene.js'
 import { Interaction } from './scene/interaction.js'
 import { Pointer } from './scene/pointer.js'
+import { MouseInput } from './input/mouse.js'
 import { applyInkStyle } from './scene/inkStyle.js'
 import { createAtomTopic } from './topics/atom.js'
 import { createEarthTopic } from './topics/earth.js'
@@ -11,8 +12,14 @@ import { createMoleculesTopic } from './topics/molecules.js'
 import { createDnaTopic } from './topics/dna.js'
 import { createCellTopic } from './topics/cell.js'
 import { createPlantCellTopic } from './topics/plantCell.js'
+import { createSolarTopic } from './topics/solar.js'
+import { Voice } from './voice/speech.js'
+import { createVoiceControl } from './voice/voiceControl.js'
 
-import { setStatus, setTitle, setTopicTabs, setLegend, setGuide, showHands } from './ui/hud.js'
+import {
+  setStatus, setTitle, setTopicTabs, setLegend, setGuide, showHands,
+  setVoiceState, setVoiceHeard, setVoiceReply, noteInput,
+} from './ui/hud.js'
 
 const tracker = new HandTracker(
   document.getElementById('webcam'),
@@ -23,7 +30,10 @@ const world = createScene(document.getElementById('scene-container'))
 
 // All topics are built once and added to the scene. Only the current one is visible.
 // (Hiding instead of removing also hides their 3D labels.)
-const topics = [createAtomTopic(), createEarthTopic(), createMoleculesTopic(), createDnaTopic(), createCellTopic(), createPlantCellTopic()]
+const topics = [
+  createAtomTopic(), createEarthTopic(), createMoleculesTopic(), createDnaTopic(),
+  createCellTopic(), createPlantCellTopic(), createSolarTopic(),
+]
 for (const t of topics) {
   t.root.visible = false
   world.scene.add(t.root)
@@ -38,6 +48,11 @@ const pointer = new Pointer(
   document.getElementById('part-label')
 )
 
+// A topic can ask for its own page look (the solar system uses a dark "space" page)
+function applyTheme() {
+  document.body.classList.toggle('space', topic.theme === 'space')
+}
+
 // Page heading + paper tabs + guide card (its last line says what pull-apart does in this topic)
 function showTitle() {
   const i = topics.indexOf(topic)
@@ -46,6 +61,9 @@ function showTitle() {
   setGuide(topic.pullHint)
 }
 
+// Mouse and touch: the same actions as the gestures (backup, and for the gesture-vs-mouse study)
+new MouseInput(document.getElementById('scene-container'), interaction, pointer, () => noteInput('mouse'))
+
 function switchTopic(i) {
   if (!topics[i] || topics[i] === topic) return
   topic.root.visible = false
@@ -53,13 +71,42 @@ function switchTopic(i) {
   topic.root.visible = true
   pointer.hide()
   interaction.setTarget(topic.root)
+  applyTheme()
   showTitle()
 }
 
+applyTheme()
 showTitle()
 
-// TEMPORARY keyboard controls (menu and voice come later)
+// Voice: the mic turns speech into commands, and the app can talk back
+const voice = new Voice({
+  onHeard: (guesses) => {
+    noteInput('voice')
+    onHeard(guesses)
+  },
+  onState: setVoiceState,
+})
+const onHeard = createVoiceControl(
+  {
+    topics,
+    getTopic: () => topic,
+    switchTopic,
+    refresh: showTitle,
+    interaction,
+    pointer,
+  },
+  voice,
+  { heard: setVoiceHeard, reply: setVoiceReply }
+)
+document.getElementById('mic-button').addEventListener('click', () => voice.toggle())
+setVoiceState(voice.supported ? 'off' : 'unsupported')
+
+// Keyboard controls (also a backup when gestures or voice don't work)
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'm' || e.key === 'M') {
+    voice.toggle()
+    return
+  }
   const number = parseInt(e.key)
   if (number >= 1 && number <= topics.length) {
     switchTopic(number - 1)
@@ -82,10 +129,15 @@ function loop(now) {
   if (results) {
     const aspect = tracker.video.videoWidth / tracker.video.videoHeight
     const hands = reader.read(results, aspect)
-    pointer.update(hands, topic.root, interaction.mode === 'idle')
+    pointer.updateHand(hands, interaction.mode === 'idle')
     interaction.update(hands, aspect)
     showHands(hands, interaction.mode, interaction.targetPull)
+    if (hands.length > 0) noteInput('hands')
   }
+
+  // Every frame, camera or not: spin slowing down, smooth zoom / pull, and the part under the cursor
+  interaction.tick(dt)
+  pointer.update(topic.root)
 
   topic.setPullApart(interaction.pull)
   topic.update(dt)
@@ -104,6 +156,7 @@ async function main() {
     setStatus('Loading hand tracker…')
     await tracker.start()
     showHands([], 'idle') // camera ready: caption says "no hands yet"
+    voice.start() // after the camera, so the two permission questions don't appear at once
   } catch (err) {
     setStatus('Error: ' + err.message)
     console.error(err)

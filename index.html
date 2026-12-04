@@ -38,9 +38,34 @@
 
     <!-- Right side: index card with every gesture (always the same) -->
     <aside id="guide-card">
-      <strong>How to use</strong>
+      <div class="guide-head">
+        <strong>How to use</strong>
+        <button id="guide-toggle" type="button" title="Hide / show" aria-label="Hide or show the guide">–</button>
+      </div>
+      <nav id="guide-tabs">
+        <button type="button" data-tab="hands">Hands</button>
+        <button type="button" data-tab="voice">Voice</button>
+        <button type="button" data-tab="mouse">Mouse</button>
+      </nav>
       <div id="hint-text"></div>
     </aside>
+
+    <!-- Bottom-left: voice card. Mic button, what the mic heard, and what the app did -->
+    <aside id="voice-card">
+      <button id="mic-button" type="button" title="Microphone on / off (M)" aria-label="Microphone on or off">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+        </svg>
+      </button>
+      <div id="voice-text">
+        <div id="voice-status">Mic off · press <kbd>M</kbd></div>
+        <div id="voice-heard"></div>
+        <div id="voice-reply"></div>
+      </div>
+    </aside>
+
+    <div id="space-credit">Planet images: Solar System Scope, CC BY 4.0</div>
 
     <div id="cursor"></div>
     <div id="part-label"></div>

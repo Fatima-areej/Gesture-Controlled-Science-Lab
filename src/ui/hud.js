@@ -12,7 +12,7 @@ const fillEl = $('pull-fill')
 const badgeEl = $('tracking-badge')
 
 // Paper tab colors, one per topic
-const TAB_COLORS = ['#fff3a6', '#a8dadc', '#ffc8b8', '#cdeac0', '#e2d4f5', '#d6ecc0']
+const TAB_COLORS = ['#a8dadc', '#ffc8b8', '#cdeac0', '#e2d4f5', '#d6ecc0']
 
 const GESTURE_WORDS = {
   point: 'point',
@@ -22,26 +22,56 @@ const GESTURE_WORDS = {
   none: '…',
 }
 
-// The guide card: every gesture, always visible, never changes while you use it.
-// Each row = [icon, what to do, what happens]. pullText = this topic's pull-apart result.
-let lastGuide = ''
-export function setGuide(pullText) {
-  if (pullText === lastGuide) return
-  lastGuide = pullText
+// The guide card: one tab per way of controlling the app (hands, voice, mouse).
+// Only one tab is shown, so the card stays small. It switches by itself to the input the user
+// is using right now (noteInput), because someone using gestures can't click a tab.
+// Each row = [what to do, what happens]. pull = this topic's pull-apart result.
+const GUIDE_ROWS = {
+  hands: (pull) => [
+    ['Point at a part', 'see its name and facts'],
+    ['Pinch and move', 'turn it (twist the wrist to roll)'],
+    ['Pinch both hands, move apart', 'zoom in (together = out)'],
+    ['Open both hands, move apart', pull],
+  ],
+  voice: () => [
+    ['Point and say "what is this?"', 'hear about that part'],
+    ['"Saturn", "caffeine", "nucleus"', 'go straight there'],
+    ['"zoom in", "open it", "turn left"', 'control the model'],
+    ['"help"', 'hear everything you can say'],
+  ],
+  mouse: (pull) => [
+    ['Hover over a part', 'see its name and facts'],
+    ['Drag', 'turn it'],
+    ['Scroll', 'zoom'],
+    ['Right-drag or double-click', pull],
+  ],
+}
+const guideCardEl = $('guide-card')
+const guideTabsEl = $('guide-tabs')
+let guideTab = 'hands'
+let guidePull = ''
+let lastInput = null
 
-  const rows = [
-    ['☝', 'Point at a part', 'see its name and facts'],
-    ['🤏', 'Pinch and move your hand', 'turn the model'],
-    ['🤏', 'Pinch and twist your wrist', 'roll the model'],
-    ['🤏🤏', 'Pinch both hands, move apart', 'zoom in (together = zoom out)'],
-    ['🖐🖐', 'Open both hands, move apart', pullText],
-  ]
+function readStored(key) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null // storage blocked (private window): just use the default
+  }
+}
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // not saved: fine
+  }
+}
+
+function renderGuide() {
+  for (const tab of guideTabsEl.children) tab.classList.toggle('active', tab.dataset.tab === guideTab)
 
   hintEl.innerHTML = ''
-  for (const [icon, action, result] of rows) {
-    const iconEl = document.createElement('span')
-    iconEl.className = 'hint-icon'
-    iconEl.textContent = icon
+  for (const [action, result] of GUIDE_ROWS[guideTab](guidePull)) {
     const textEl = document.createElement('span')
     const actionEl = document.createElement('span')
     actionEl.className = 'hint-action'
@@ -50,9 +80,50 @@ export function setGuide(pullText) {
     resultEl.className = 'hint-result'
     resultEl.textContent = '→ ' + result
     textEl.append(actionEl, resultEl)
-    hintEl.append(iconEl, textEl)
+    hintEl.append(textEl)
+  }
+  if (guideTab === 'voice') {
+    const note = document.createElement('div')
+    note.className = 'hint-note'
+    note.innerHTML = 'Mic on / off: <kbd>M</kbd> or the mic button (Chrome / Edge)'
+    hintEl.append(note)
   }
 }
+
+export function showGuideTab(tab) {
+  if (!GUIDE_ROWS[tab] || tab === guideTab) return
+  guideTab = tab
+  renderGuide()
+}
+
+// Called when the user does something with an input ('hands', 'voice' or 'mouse').
+// Switches the guide only when the kind of input changes, so a tab the user clicked stays.
+export function noteInput(kind) {
+  if (kind === lastInput) return
+  lastInput = kind
+  showGuideTab(kind)
+}
+
+// pullText = what pull-apart does in this topic
+export function setGuide(pullText) {
+  if (pullText === guidePull) return
+  guidePull = pullText
+  renderGuide()
+}
+
+guideTabsEl.addEventListener('click', (e) => {
+  const tab = e.target.closest('button')
+  if (tab) showGuideTab(tab.dataset.tab)
+})
+
+// "–" folds the card to its title (remembered for next time)
+function setGuideFolded(folded) {
+  guideCardEl.classList.toggle('folded', folded)
+  $('guide-toggle').textContent = folded ? '+' : '–'
+  store('guideFolded', folded ? '1' : '0')
+}
+$('guide-toggle').addEventListener('click', () => setGuideFolded(!guideCardEl.classList.contains('folded')))
+setGuideFolded(readStored('guideFolded') === '1')
 
 // A plain message under the camera photo (while loading, or for errors)
 export function setStatus(text) {
@@ -85,6 +156,7 @@ export function setTopicTabs(names, current) {
 }
 
 // Sticky note with the color key. legend = { title, items: [{ color, text }], note } or null to hide.
+// An item without a color is shown as a plain line (used for facts).
 // Called every frame, so it only rebuilds when something changed.
 let lastLegend = ''
 export function setLegend(legend) {
@@ -103,10 +175,15 @@ export function setLegend(legend) {
   for (const item of legend.items) {
     const row = document.createElement('div')
     row.className = 'legend-row'
-    const dot = document.createElement('span')
-    dot.className = 'legend-dot'
-    dot.style.background = item.color
-    row.append(dot, item.text)
+    if (item.color) {
+      const dot = document.createElement('span')
+      dot.className = 'legend-dot'
+      dot.style.background = item.color
+      row.append(dot)
+    } else {
+      row.classList.add('plain') // a fact, not a colour key
+    }
+    row.append(item.text)
     legendEl.append(row)
   }
 
@@ -141,4 +218,37 @@ export function showHands(hands, mode, pull = 0) {
     chip.textContent = `${h.side[0]}: ${GESTURE_WORDS[h.gesture] || '…'}`
     badgeEl.append(chip)
   }
+}
+
+// ---------- Voice card (bottom-left) ----------
+const voiceCardEl = $('voice-card')
+const voiceStatusEl = $('voice-status')
+const voiceHeardEl = $('voice-heard')
+const voiceReplyEl = $('voice-reply')
+
+const VOICE_STATUS = {
+  off: 'Mic off · press <kbd>M</kbd> or click the mic',
+  listening: 'Listening… say "help"',
+  hearing: 'Listening…',
+  speaking: 'Speaking… (say "stop")',
+  unsupported: 'Voice needs Chrome or Edge',
+  blocked: 'Mic blocked: allow it in the address bar',
+  offline: 'Voice needs an internet connection',
+}
+
+// state: one of VOICE_STATUS. text (while 'hearing') = words heard so far
+export function setVoiceState(state, text) {
+  voiceCardEl.className = state
+  voiceStatusEl.innerHTML = VOICE_STATUS[state] || ''
+  if (state === 'hearing' && text) voiceHeardEl.textContent = `"${text}"`
+}
+
+// The finished sentence the mic heard
+export function setVoiceHeard(text) {
+  voiceHeardEl.textContent = `"${text}"`
+}
+
+// What the app did about it
+export function setVoiceReply(text) {
+  voiceReplyEl.textContent = '→ ' + text
 }

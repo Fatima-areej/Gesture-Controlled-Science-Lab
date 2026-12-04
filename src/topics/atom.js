@@ -3,7 +3,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import { glossyMaterial } from '../scene/materials.js'
 
 // protons = electrons (neutral atom). neutrons = most common isotope.
-const ELEMENTS = [
+export const ELEMENTS = [
   { name: 'Hydrogen', symbol: 'H', protons: 1, neutrons: 0 },
   { name: 'Helium', symbol: 'He', protons: 2, neutrons: 2 },
   { name: 'Lithium', symbol: 'Li', protons: 3, neutrons: 4 },
