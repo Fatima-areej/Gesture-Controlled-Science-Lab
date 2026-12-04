@@ -12,7 +12,7 @@ const fillEl = $('pull-fill')
 const badgeEl = $('tracking-badge')
 
 // Paper tab colors, one per topic
-const TAB_COLORS = ['#a8dadc', '#ffc8b8', '#cdeac0', '#e2d4f5', '#d6ecc0']
+export const TAB_COLORS = ['#a8dadc', '#ffc8b8', '#cdeac0', '#e2d4f5', '#d6ecc0']
 
 const GESTURE_WORDS = {
   point: 'point',
@@ -251,4 +251,14 @@ export function setVoiceHeard(text) {
 // What the app did about it
 export function setVoiceReply(text) {
   voiceReplyEl.textContent = '→ ' + text
+}
+
+// ---------- Fist held: progress ring (a held fist opens the menu) ----------
+const fistMeterEl = $('fist-meter')
+const fistRingEl = fistMeterEl.querySelector('.fm-ring')
+
+// progress: 0 = hidden, then 0..1 while the fist is held
+export function setFistMeter(progress) {
+  fistMeterEl.classList.toggle('visible', progress > 0)
+  fistRingEl.style.setProperty('--p', Math.min(1, progress).toFixed(3))
 }

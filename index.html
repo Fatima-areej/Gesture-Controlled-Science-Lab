@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Gesture Science Lab</title>
+    <title>Science Lab</title>
     <!-- Fonts: handwriting for titles/notes, clean font for facts (offline: falls back to system fonts) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,9 +16,88 @@
     <!-- Three.js puts its 3D canvas in here (transparent, so the grid paper shows through) -->
     <div id="scene-container"></div>
 
+    <!-- Front page: the ink-dot sculpture is drawn by WebGL behind this text -->
+    <section id="intro" class="screen">
+      <div class="intro-text">
+        <div class="intro-kicker intro-rise" style="--d: 0">An interactive 3D science notebook</div>
+        <h1 class="intro-title" aria-label="Science Lab">
+          <svg viewBox="0 0 660 175" aria-hidden="true">
+            <text x="6" y="134" textLength="640" lengthAdjust="spacingAndGlyphs"><tspan style="--i: 0">S</tspan><tspan style="--i: 1">c</tspan><tspan style="--i: 2">i</tspan><tspan style="--i: 3">e</tspan><tspan style="--i: 4">n</tspan><tspan style="--i: 5">c</tspan><tspan style="--i: 6">e</tspan><tspan style="--i: 7">&#160;</tspan><tspan style="--i: 8">L</tspan><tspan style="--i: 9">a</tspan><tspan style="--i: 10">b</tspan></text>
+          </svg>
+        </h1>
+        <svg class="intro-underline" viewBox="0 0 520 24" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M4 16 Q 60 4 130 13 T 260 12 T 390 14 T 516 8" />
+        </svg>
+        <p class="intro-tagline intro-rise" style="--d: 1">Hold science in your hands.</p>
+        <p class="intro-body intro-rise" style="--d: 2">
+          Turn atoms, cells, DNA and planets with your bare hands, ask about any part with your voice,
+          or simply use a mouse.
+        </p>
+        <div class="start-wrap intro-rise" style="--d: 3">
+          <button id="start-button" class="sketch-button" type="button" data-hand>
+            Start learning
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+          </button>
+          <svg class="start-circle" viewBox="0 0 360 90" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M28 46 C 22 10, 318 4, 340 36 C 356 62, 150 86, 52 74 C 10 68, 6 40, 70 20" />
+          </svg>
+        </div>
+        <div class="intro-hint intro-rise" style="--d: 4">or point at it and pinch, say "start", or press <kbd>Enter</kbd></div>
+        <ul class="intro-modes intro-rise" style="--d: 5">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4a1.5 1.5 0 0 1 3 0v7M14 10.5V5.5a1.5 1.5 0 0 1 3 0V12M17 11.5V8.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a6.5 6.5 0 0 1-5.4-2.9L3.9 15.3a1.6 1.6 0 0 1 2.6-1.8L8 15.5" />
+            </svg>
+            <b>Hands</b><span>point, pinch, pull apart</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+            </svg>
+            <b>Voice</b><span>"what is this?"</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6.5" y="2.5" width="11" height="19" rx="5.5" />
+              <path d="M12 6.5v3.5" />
+            </svg>
+            <b>Mouse</b><span>drag, scroll, click</span>
+          </li>
+        </ul>
+      </div>
+      <div id="figure-caption" class="intro-caption"></div>
+      <div class="intro-note">
+        your hands show up here
+        <svg viewBox="0 0 64 60" aria-hidden="true">
+          <path d="M8 4 C 34 10, 52 24, 50 54M39 45 L50 56 L58 43" />
+        </svg>
+      </div>
+      <div class="intro-footer">7 topics · real molecule data from PubChem · runs in your browser</div>
+    </section>
+
+    <!-- Menu: one card per topic, each with a live 3D preview (drawn by WebGL into the card's window) -->
+    <section id="menu" class="screen" hidden>
+      <header class="menu-head">
+        <div class="menu-kicker">Science lab · contents</div>
+        <h2>Choose a topic</h2>
+        <svg class="pen-underline" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 8 Q 30 2 60 7 T 120 6 T 180 7 T 218 4" />
+        </svg>
+        <p class="menu-hint">Point at a card and pinch, click it, press <kbd>1</kbd>–<kbd>7</kbd>, or say its name</p>
+      </header>
+      <div id="menu-grid"></div>
+    </section>
+
+    <!-- Feedback while a fist is held (a held fist opens the menu) -->
+    <div id="fist-meter"><span class="fm-ring"></span><span>Keep your fist closed to open the menu</span></div>
+
     <!-- Top-left: notebook page heading -->
     <header id="topic-card">
-      <div id="topic-page">Science lab</div>
+      <div class="topic-top">
+        <button id="menu-button" type="button" title="All topics (Esc)">&#8249; All topics</button>
+        <span id="topic-page">Science lab</span>
+      </div>
       <h1 id="topic-name">Loading…</h1>
       <svg class="pen-underline" viewBox="0 0 220 12" preserveAspectRatio="none" aria-hidden="true">
         <path d="M2 8 Q 30 2 60 7 T 120 6 T 180 7 T 218 4" />

@@ -19,7 +19,8 @@ function speakable(text) {
     .replace(/→/g, 'to')
 }
 
-// app = { topics, getTopic, switchTopic, refresh, interaction, pointer }
+// app = { topics, getTopic, switchTopic, refresh, interaction, pointer,
+//         mode, start, openTopic, showMenu }   (mode() = 'intro', 'menu', 'topic' or a move between them)
 // voice = Voice (for speaking), show = { heard, reply } (writes on the voice card)
 export function createVoiceControl(app, voice, show) {
   const { interaction, pointer, topics } = app
@@ -45,13 +46,18 @@ export function createVoiceControl(app, voice, show) {
 
   function isShowing(target) {
     const topic = app.getTopic()
-    return topic === topics[target.topic] && (!target.variant || startsWith(topic, target.variant))
+    return (
+      app.mode() === 'topic' &&
+      topic === topics[target.topic] &&
+      (!target.variant || startsWith(topic, target.variant))
+    )
   }
 
-  // Switch topic, then step through its variants (← →) until the subtitle matches
+  // Switch topic (from the menu or front page: it grows out of its card),
+  // then step through its variants (← →) until the subtitle matches. Returns the topic.
   function goTo(target) {
     app.switchTopic(target.topic)
-    const topic = app.getTopic()
+    const topic = topics[target.topic]
     if (target.variant && topic.next) {
       const first = topic.subtitle
       for (let i = 0; i < 20 && !startsWith(topic, target.variant); i++) {
@@ -60,10 +66,10 @@ export function createVoiceControl(app, voice, show) {
       }
     }
     app.refresh()
+    return topic
   }
 
-  function describeTopic() {
-    const topic = app.getTopic()
+  function describeTopic(topic = app.getTopic()) {
     const note = topic.legend && topic.legend.note ? ' ' + topic.legend.note + '.' : ''
     const subtitle = topic.subtitle.replace(/\s*·\s*\d+ of \d+$/, '') // drop "· 2 of 7"
     answer(`${topic.name}: ${subtitle}.${note}`)
@@ -132,6 +138,26 @@ export function createVoiceControl(app, voice, show) {
     turnAround: () => kick('y', VOICE_SETTINGS.turnAroundKick),
     next: () => step('next'),
     previous: () => step('previous'),
+    menu() {
+      app.showMenu()
+      show.reply('All topics')
+    },
+    start: () => show.reply('Already started. Say "menu" to see all topics'),
+  }
+
+  // On the front page and the menu only a few commands make sense
+  function onScreen(action) {
+    const intro = app.mode() === 'intro'
+    if (action === 'start' && intro) {
+      app.start()
+      show.reply('Starting')
+    } else if (action === 'help' || action === 'quiet') {
+      ACTIONS[action]()
+    } else if (action === 'describe' && intro) {
+      answer('Welcome to Science Lab. Say start, or point at the Start button and pinch.')
+    } else {
+      answer('Choose a topic first: say its name, like DNA or the solar system.')
+    }
   }
 
   function step(direction) {
@@ -158,9 +184,13 @@ export function createVoiceControl(app, voice, show) {
     const { action, target } = command
     // A name that is not on screen yet: go there first ("show me caffeine", "what is DNA?")
     if (target && !isShowing(target)) {
-      goTo(target)
-      if (action === 'describe') describeTopic()
-      else answer(target.variant ? app.getTopic().subtitle.split('·')[0].trim() : app.getTopic().name)
+      const topic = goTo(target)
+      if (action === 'describe') describeTopic(topic)
+      else answer(target.variant ? topic.subtitle.split('·')[0].trim() : topic.name)
+      return
+    }
+    if (app.mode() !== 'topic') {
+      onScreen(action)
       return
     }
     // A name that is already on screen: "what is caffeine?" while caffeine is shown

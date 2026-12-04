@@ -67,8 +67,10 @@ const ACTIONS = [
   ['quiet', /^(ok |okay )?(stop|stop talking|be quiet|quiet|shut up|silence|enough)( please)?$/],
   ['stopSpin', /\b(stop|quit) (spinning|rotating|turning|moving)\b|\bhold still\b|\bfreeze\b/],
   ['help', /\b(help|what can i say|commands|what can you do|how does this work)\b/],
+  ['menu', /\b(main menu|menu|home page|go home|home|all topics|topic list|choose (a |another )?topic|back to (the )?(menu|topics))\b/],
   ['describe', /\b(what (is|s|are)|whats|tell me about|tell me more|explain|describe|what am i (pointing|looking) at|identify|name (this|that))\b/],
   ['reset', /\b(reset|start over|default view|original view|center it|centre it)\b/],
+  ['start', /\b(start learning|get started|let s go|lets go|begin|start)\b/],
   ['zoomIn', /\b(zoom in|bigger|larger|closer|enlarge|magnify)\b/],
   ['zoomOut', /\b(zoom out|smaller|further|farther|shrink)\b/],
   ['turnAround', /\b(turn|spin|rotate|flip) (it )?(a)?round\b|\bback side\b|\bother side\b/],
@@ -116,5 +118,6 @@ export function parseCommand(guesses) {
 
 export const HELP_TEXT =
   'Point at a part and say: what is this. ' +
+  'Say menu to see all topics. ' +
   'Say a topic, like Earth, DNA, or the solar system, or a name, like caffeine, mitochondria or Saturn. ' +
   'You can also say: zoom in, zoom out, open it, close it, turn left, turn around, next, previous, and reset.'

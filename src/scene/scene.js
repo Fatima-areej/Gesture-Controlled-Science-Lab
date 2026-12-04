@@ -53,5 +53,6 @@ export function createScene(container) {
     labelRenderer.render(scene, camera)
   }
 
-  return { scene, camera, render }
+  // renderer + labelRenderer are also used by the menu (it draws each topic into its own card)
+  return { scene, camera, renderer, labelRenderer, render }
 }

@@ -16,6 +16,12 @@ npm run dev
 Open the link Vite prints (usually http://localhost:5173) and allow camera access.
 Everything is local: the hand-tracking model (`public/models`), its WASM files (`public/wasm`) and the molecule data (`public/data`) are in the repo, so no internet is needed while running.
 
+## Screens
+
+1. **Front page.** The title writes itself in pen. On the right, about 9,000 ink dots form a stippled drawing that morphs from an atom to DNA, a molecule, a cell, the inside of the Earth and Saturn. The dots move out of the way of your finger or mouse. **Start learning** (click, point and pinch, say "start", or press `Enter`) sends the dots flying to the outlines of the topic cards.
+2. **Menu.** One card per topic, each with a live, turning 3D preview. Point at a card and pinch, click it, press `1`–`7`, use `←` `→` and `Enter`, or say its name.
+3. **Topic.** The chosen card's 3D window grows into the full view. To go back: **hold a fist** for a moment (a ring fills up first), say "menu", press `Esc`, or click "‹ All topics".
+
 ## Controls
 
 | Gesture | Does |
@@ -24,6 +30,8 @@ Everything is local: the hand-tracking model (`public/models`), its WASM files (
 | Pinch (thumb + index) and move | Rotates the model |
 | Pinch with both hands, move apart / together | Zoom in / out |
 | Both hands open and straight, move apart | Pull apart: cut open / unzip / spread (depends on the topic) |
+| Hold a fist (about 0.7 s) | Back to the menu |
+| On the front page and menu: point, then pinch | Click the button or card under the cursor |
 
 Mouse / touch (same actions as the gestures, also for the gesture-vs-mouse study):
 
@@ -88,6 +96,9 @@ src/
   tracking/             webcam + MediaPipe hand tracking, smoothing
   gestures/             gesture detection (pinch, open palm, point…)
   input/mouse.js        mouse + touch controls (drag, scroll, right-drag, double-click)
+  input/handCursor.js   point-and-pinch "mouse" for the front page and menu
+  ui/screens.js         front page, menu, and the animated moves between them (one renderer, many viewports)
+  scene/particles.js    the front-page ink-dot sculpture (shapes made by code, morphing on the GPU)
   voice/
     speech.js           microphone → text, text → spoken voice (Web Speech API)
     commands.js         sentence → command (words for every topic, molecule, element, organelle)
@@ -125,7 +136,7 @@ Add it to the `topics` list in `src/main.js`. For multi-view topics, see `create
 - [x] Hand tracking, gestures, rotate / zoom / pull-apart, pointer + labels
 - [x] Topics: atom, Earth, molecules, DNA, animal cell, plant cell, solar system
 - [x] Mouse and touch controls
-- [ ] Home screen + menu
+- [x] Front page, topic menu with live 3D previews, animated transitions, fist / Esc / voice to go back
 - [ ] Quiz mode + results
 - [ ] Tutorial / help
 - [ ] Settings (incl. dark "chalkboard" theme)
