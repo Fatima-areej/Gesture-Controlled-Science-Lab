@@ -99,6 +99,11 @@ export class Voice {
   // Read a sentence out loud. A new sentence cuts off the old one.
   // onEnd (optional) runs when it has finished (or was cut off).
   say(text, onEnd) {
+    if (this.muted) {
+      // Settings: "Read answers aloud: Off" (the voice card still shows the answer)
+      if (onEnd) setTimeout(onEnd, 1500)
+      return
+    }
     if (!window.speechSynthesis) {
       if (onEnd) setTimeout(onEnd, 4000) // no voice: pretend it took a few seconds
       return

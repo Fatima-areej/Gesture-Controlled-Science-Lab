@@ -160,6 +160,11 @@ export function createAtomTopic() {
     root,
     radius: 2.2,
     pullHint: 'spread the shells and count the electrons',
+    // The element shown, with its electrons per shell (compare mode reads this)
+    get element() {
+      const el = ELEMENTS[index]
+      return { ...el, shells: shellCounts(el.protons) }
+    },
     get subtitle() {
       const el = ELEMENTS[index]
       return `${el.name} (${el.symbol}) · ${el.protons} electrons`

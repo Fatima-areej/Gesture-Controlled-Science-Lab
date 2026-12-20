@@ -321,6 +321,17 @@ export function createMoleculesTopic() {
     root,
     radius: MOL.fitRadius * 1.2,
     pullHint: 'flatten it into its textbook 2D drawing',
+    // The molecule shown (compare mode reads this). null while it is loading.
+    get info() {
+      if (!molecule) return null
+      const m = MOLECULES[index]
+      return {
+        ...m,
+        elements: molecule.elements.map((e) => ({ symbol: e.element.symbol, name: e.element.name, color: toCssColor(e.element.color), count: e.count })),
+        atomCount: molecule.atoms.length,
+        bondCount: molecule.bonds.length,
+      }
+    },
     get subtitle() {
       const m = MOLECULES[index]
       return `${m.name} · ${m.formula} · ${index + 1} of ${MOLECULES.length}`

@@ -13,7 +13,7 @@ const EARTH = {
 // labelAngle = where the name sits in the gap. details = shown when you point at it.
 const LAYERS = [
   {
-    name: 'Inner core', from: 0, to: 0.19, labelAngle: 0,
+    name: 'Inner core', type: 0, from: 0, to: 0.19, labelAngle: 0,
     details: [
       'Depth: 5,150 – 6,371 km (the center)',
       'State: solid metal (huge pressure keeps it solid)',
@@ -22,7 +22,7 @@ const LAYERS = [
     ],
   },
   {
-    name: 'Outer core', from: 0.19, to: 0.55, labelAngle: 0.5,
+    name: 'Outer core', type: 1, from: 0.19, to: 0.55, labelAngle: 0.5,
     details: [
       'Depth: 2,890 – 5,150 km',
       'State: liquid metal',
@@ -32,7 +32,7 @@ const LAYERS = [
     ],
   },
   {
-    name: 'Mantle', from: 0.55, to: 0.92, labelAngle: 0.85,
+    name: 'Mantle', type: 2, from: 0.55, to: 0.92, labelAngle: 0.85,
     details: [
       "Depth: about 35 – 2,890 km (84% of Earth's volume)",
       'State: solid rock that flows very slowly (a few cm per year)',
@@ -42,7 +42,7 @@ const LAYERS = [
     ],
   },
   {
-    name: 'Crust', from: 0.92, to: 1, labelAngle: 1.15,
+    name: 'Crust', type: 3, from: 0.92, to: 1, labelAngle: 1.15,
     details: [
       'Depth: 0 – about 35 km (5 km under oceans, up to 70 km under mountains)',
       'State: solid rock',
@@ -51,6 +51,55 @@ const LAYERS = [
     ],
   },
 ]
+
+// Other rocky worlds, drawn the same way (used by compare mode: "Earth vs Mars").
+// type = how a layer is painted: 0 solid core, 1 liquid core, 2 mantle, 3 crust.
+// twin = which of Earth's layers it matches (compare mode lights up the twin).
+// sizeRatio = real size compared with Earth (for true-size comparisons).
+export const BODIES = {
+  earth: { title: 'Earth', texture: EARTH.texture, sizeRatio: 1, layers: LAYERS,
+    surface: ["Earth's surface", ['71% is covered by ocean', 'Pull apart with two open hands to look inside']] },
+  mars: {
+    title: 'Mars', texture: '/textures/planets/mars.jpg', sizeRatio: 0.532,
+    surface: ["Mars's surface", ['Red because of rusty iron dust', 'Cold desert with the biggest volcano in the solar system']],
+    layers: [
+      { name: 'Core (all liquid)', twin: 'Outer core', type: 1, from: 0, to: 0.54, labelAngle: 0.3, details: [
+        'Radius: about 1,830 km, more than half of Mars',
+        'State: liquid metal. No solid inner core has been found',
+        'Made of: iron and nickel, with a lot of sulfur',
+        'It no longer makes a magnetic field around the whole planet',
+      ] },
+      { name: 'Mantle', type: 2, from: 0.54, to: 0.95, labelAngle: 0.85, details: [
+        'Depth: about 50 – 1,560 km',
+        'State: solid rock that hardly moves any more',
+        'Mars is small, so it cooled down faster than Earth',
+      ] },
+      { name: 'Crust', type: 3, from: 0.95, to: 1, labelAngle: 1.15, details: [
+        "Depth: 0 – about 50 km (thicker than Earth's)",
+        'One single piece: Mars has no moving plates',
+        'Drawn thicker here so you can see it',
+      ] },
+    ],
+  },
+  moon: {
+    title: 'The Moon', texture: '/textures/planets/moon.jpg', sizeRatio: 0.273,
+    surface: ["The Moon's surface", ['Grey dust and craters from billions of years of impacts', 'The dark patches are old lava plains']],
+    layers: [
+      { name: 'Inner core', type: 0, from: 0, to: 0.14, labelAngle: 0, details: [
+        'Radius: about 240 km', 'State: solid iron', 'Tiny: about 1% of the Moon',
+      ] },
+      { name: 'Outer core', type: 1, from: 0.14, to: 0.2, labelAngle: 0.5, details: [
+        'About 240 – 330 km from the center', 'State: liquid iron',
+      ] },
+      { name: 'Mantle', type: 2, from: 0.2, to: 0.95, labelAngle: 0.85, details: [
+        'Depth: about 40 – 1,400 km', 'Solid rock: the Moon is almost all mantle',
+      ] },
+      { name: 'Crust', type: 3, from: 0.95, to: 1, labelAngle: 1.15, details: [
+        'Depth: 0 – about 40 km', 'The bright highlands are its oldest rock', 'Drawn thicker here so you can see it',
+      ] },
+    ],
+  },
+}
 
 // ---------- Shader: the "living" inside of the Earth (runs on the GPU for every pixel) ----------
 
@@ -66,7 +115,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float time;
   uniform float glow;
   uniform float layer;       // 0 inner core, 1 outer core, 2 mantle, 3 crust
-  uniform float innerR;      // where this layer starts (fraction of Earth's radius)
+  uniform float innerR;      // where this layer starts (fraction of the radius)
+  uniform float outerR;      // ...and where it ends
   uniform float earthRadius;
   varying vec2 vPos;
 
@@ -105,18 +155,18 @@ const FRAGMENT_SHADER = /* glsl */ `
     if (layer < 0.5) {
       // INNER CORE: white-hot, gently shimmering
       float n = fbm(p * 10.0 + time * 0.3);
-      col = mix(vec3(1.0, 0.98, 0.88), vec3(1.0, 0.78, 0.35), r / 0.19);
+      col = mix(vec3(1.0, 0.98, 0.88), vec3(1.0, 0.78, 0.35), r / outerR);
       col *= 0.9 + 0.25 * n + 0.05 * sin(time * 2.0);
     } else if (layer < 1.5) {
       // OUTER CORE: swirling liquid metal (noise inside noise = "domain warping")
       vec2 q = vec2(a * 2.0 + time * 0.12, r * 9.0);
       float n = fbm(q + 1.5 * fbm(q * 1.7 - time * 0.08));
-      float depth = (r - 0.19) / (0.55 - 0.19);
+      float depth = (r - innerR) / (outerR - innerR);
       col = mix(vec3(0.8, 0.28, 0.04), vec3(1.0, 0.78, 0.25), n);
       col *= 1.15 - 0.35 * depth; // brighter (hotter) towards the center
     } else if (layer < 2.5) {
       // MANTLE: dark rock with hot plumes slowly rising from the bottom
-      float depth = (r - 0.55) / (0.92 - 0.55);
+      float depth = (r - innerR) / (outerR - innerR);
       float plumes = fbm(vec2(a * 4.0, r * 3.0 - time * 0.05));
       float rock = fbm(p * 14.0);
       float heat = clamp((1.0 - depth) * 0.75 + (plumes - 0.5) * 0.9, 0.0, 1.0);
@@ -140,11 +190,11 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 // One cut wall: a half-ring for each layer, lying flat in the cut.
 // Built on the +x side, then turned into place with rotation.y.
-function buildWall(time) {
+function buildWall(time, layers) {
   const wall = new THREE.Group()
   const R = EARTH.radius
 
-  LAYERS.forEach((layer, i) => {
+  layers.forEach((layer) => {
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -152,8 +202,9 @@ function buildWall(time) {
       uniforms: {
         time, // shared by all walls, so they animate together
         glow: { value: 0 },
-        layer: { value: i },
+        layer: { value: layer.type },
         innerR: { value: layer.from },
+        outerR: { value: layer.to },
         earthRadius: { value: R },
       },
     })
@@ -164,19 +215,20 @@ function buildWall(time) {
     )
     ring.userData.label = layer.name
     ring.userData.details = layer.details
+    if (layer.twin) ring.userData.twin = layer.twin
     wall.add(ring)
   })
   return wall
 }
 
 // Layer names, floating in the MIDDLE of the open gap (so they never bunch up on a wall)
-function buildLabels() {
+function buildLabels(layers) {
   const group = new THREE.Group()
   group.rotation.y = -Math.PI / 2 // turn the +x side to face +z = the middle of the slice
   const labels = []
   const R = EARTH.radius
 
-  for (const layer of LAYERS) {
+  for (const layer of layers) {
     const div = document.createElement('div')
     div.className = 'model-label'
     div.textContent = layer.name
@@ -189,7 +241,10 @@ function buildLabels() {
   return { group, labels }
 }
 
-export function createEarthTopic() {
+// id = 'earth' (the topic), or 'mars' / 'moon' (compare mode)
+export function createEarthTopic(id = 'earth') {
+  const body = BODIES[id]
+  const layers = body.layers
   const root = new THREE.Group()
   const R = EARTH.radius
   const time = { value: 0 } // shader clock
@@ -207,7 +262,7 @@ export function createEarthTopic() {
     clipIntersection: true, // hide only where BOTH planes agree = inside the slice
   })
   new THREE.TextureLoader().load(
-    EARTH.texture,
+    body.texture,
     (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace
       surfaceMat.map = tex
@@ -218,31 +273,34 @@ export function createEarthTopic() {
     () => console.warn('Earth texture not found, using plain color')
   )
   const surface = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 48), surfaceMat)
-  surface.userData.label = "Earth's surface"
-  surface.userData.details = ['71% is covered by ocean', 'Pull apart with two open hands to look inside']
+  surface.userData.label = body.surface[0]
+  surface.userData.details = body.surface[1]
+  surface.userData.twin = "Earth's surface"
   root.add(surface)
 
   // Two cut walls, one on each side of the slice
-  const wallA = buildWall(time)
-  const wallB = buildWall(time)
+  const wallA = buildWall(time, layers)
+  const wallB = buildWall(time, layers)
   root.add(wallA, wallB)
 
   // Layer names in the middle of the gap
-  const names = buildLabels()
+  const names = buildLabels(layers)
   root.add(names.group)
 
   // Inner core as a real 3D glowing ball (sits in the gap when opened)
+  const solid = layers[0].type === 0 // a liquid core glows orange instead of white-hot
   const coreBall = new THREE.Mesh(
-    new THREE.SphereGeometry(LAYERS[0].to * R, 48, 32),
-    new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffa030, emissiveIntensity: 1.2, roughness: 0.4 })
+    new THREE.SphereGeometry(layers[0].to * R, 48, 32),
+    new THREE.MeshStandardMaterial({ color: solid ? 0xfff2c0 : 0xffa64d, emissive: solid ? 0xffa030 : 0xd2550f, emissiveIntensity: 1.2, roughness: 0.4 })
   )
-  coreBall.userData.label = LAYERS[0].name
-  coreBall.userData.details = LAYERS[0].details
+  coreBall.userData.label = layers[0].name
+  coreBall.userData.details = layers[0].details
+  if (layers[0].twin) coreBall.userData.twin = layers[0].twin
   root.add(coreBall)
 
   // Heat glow around the core
   const coreGlow = makeGlowSprite(0xffa040, 0)
-  coreGlow.scale.setScalar(LAYERS[0].to * R * 4)
+  coreGlow.scale.setScalar(layers[0].to * R * 4)
   root.add(coreGlow)
 
   function layout(dt) {
@@ -273,7 +331,9 @@ export function createEarthTopic() {
   layout(0)
 
   return {
-    name: "Earth's layers",
+    name: id === 'earth' ? "Earth's layers" : body.title,
+    title: body.title,
+    sizeRatio: body.sizeRatio,
     root,
     radius: R,
     pullHint: 'cut the Earth open to see its layers',

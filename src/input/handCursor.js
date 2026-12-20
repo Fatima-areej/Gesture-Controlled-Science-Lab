@@ -3,9 +3,11 @@
 //
 // The cursor stays where it was while the fingers pinch: closing thumb and index moves the
 // fingertip a little, and a click should land where the user was pointing.
+// Buttons and cards are "sticky": the cursor slows down over them (see sticky.js).
+import { StickyPointer } from './sticky.js'
 
 export const HAND_CURSOR_SETTINGS = {
-  margin: 0.15,      // same active area as the 3D pointer
+  margin: 0.1,       // same active area as the 3D pointer
   smoothing: 0.5,
   pinchWindow: 700,  // ms: a pinch counts as a click if the hand was pointing this recently
 }
@@ -17,7 +19,9 @@ function mapToScreen(v, margin) {
 export class HandCursor {
   constructor(cursorEl) {
     this.el = cursorEl
-    this.pos = null           // 0..1 screen position, null = no cursor
+    this.pos = null           // 0..1 screen position shown, null = no cursor
+    this.finger = null        // the smoothed fingertip (pos = this, slowed down over buttons)
+    this.sticky = new StickyPointer()
     this.side = null          // which hand is pointing
     this.lastPoint = 0
     this.previous = {}        // last gesture per hand (to spot the start of a pinch)
@@ -33,14 +37,20 @@ export class HandCursor {
       const tip = pointing.points[8]
       const x = mapToScreen(1 - tip.x, s.margin)
       const y = mapToScreen(tip.y, s.margin)
-      if (!this.pos) this.pos = { x, y }
-      const k = 1 - s.smoothing
-      this.pos.x += (x - this.pos.x) * k
-      this.pos.y += (y - this.pos.y) * k
+      if (!this.finger) {
+        this.finger = { x, y }
+      } else {
+        const k = 1 - s.smoothing
+        this.finger.x += (x - this.finger.x) * k
+        this.finger.y += (y - this.finger.y) * k
+      }
+      this.pos = this.sticky.update(this.finger)
       this.side = pointing.side
       this.lastPoint = now
     } else if (now - this.lastPoint > s.pinchWindow) {
       this.pos = null
+      this.finger = null
+      this.sticky.update(null)
     }
 
     for (const h of hands) {
@@ -88,6 +98,8 @@ export class HandCursor {
   // Hand the cursor back to the 3D pointer (when a topic opens)
   release() {
     this.pos = null
+    this.finger = null
+    this.sticky = new StickyPointer()
     this.draw()
   }
 }

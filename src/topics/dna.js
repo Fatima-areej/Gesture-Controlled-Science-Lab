@@ -9,6 +9,8 @@ const BASES = {
   T: { name: 'Thymine', color: 0xffd166, partner: 'A', bonds: 2, kind: 'pyrimidine (one ring)' },
   G: { name: 'Guanine', color: 0x06d6a0, partner: 'C', bonds: 3, kind: 'purine (two rings)' },
   C: { name: 'Cytosine', color: 0x118ab2, partner: 'G', bonds: 3, kind: 'pyrimidine (one ring)' },
+  // RNA only: uracil takes the place of thymine
+  U: { name: 'Uracil', color: 0xb084f5, partner: 'A', bonds: 2, kind: 'pyrimidine (one ring)' },
 }
 
 const DNA = {
@@ -73,9 +75,10 @@ function placeRod(mesh, from, to, radius) {
 
 // ---------- Building the double helix ----------
 
-function buildDna() {
+// rna = true: one strand, ribose sugar, uracil (U) instead of thymine (T)
+function buildDna(rna = false) {
   const content = new THREE.Group()
-  const seq = DNA.sequence
+  const seq = rna ? DNA.sequence.replace(/T/g, 'U') : DNA.sequence
   const n = seq.length
   const turn = (Math.PI * 2) / DNA.pairsPerTurn // angle between two base pairs
   const baseLength = DNA.radius - DNA.gap / 2     // each base reaches from its backbone almost to the middle
@@ -86,11 +89,11 @@ function buildDna() {
   for (const letter of Object.keys(BASES)) baseMats[letter] = BASES[letter].color
 
   // Two strands. Each backbone is one group, so pointing at it lights up the whole strand.
-  const strands = [0, 1].map((s) => {
+  const strands = (rna ? [0] : [0, 1]).map((s) => {
     const group = new THREE.Group()
     group.userData.label = `Backbone of strand ${s + 1}`
     group.userData.details = [
-      'Made of sugar (deoxyribose) and phosphate',
+      `Made of sugar (${rna ? 'ribose' : 'deoxyribose'}) and phosphate`,
       'Holds the bases in order, like the side of a ladder',
     ]
     content.add(group)
@@ -106,14 +109,14 @@ function buildDna() {
     'A–T has 2, G–C has 3, so G–C pairs hold tighter',
     'Weak on purpose: the strands can unzip to be copied',
   ]
-  content.add(hBondGroup)
+  if (!rna) content.add(hBondGroup)
   const hBondMat = new THREE.MeshPhysicalMaterial({ color: 0x7d8ca3, roughness: 0.5 })
   const pairs = []
 
   for (let i = 0; i < n; i++) {
     const y = ((n - 1) / 2 - i) * DNA.rise // from the top down, centered on 0
 
-    for (let s = 0; s < 2; s++) {
+    for (let s = 0; s < strands.length; s++) {
       const strand = strands[s]
       // Helix math: going down, each pair turns 36° more. Strand 2 is on the opposite side (+180°).
       const angle = i * turn + s * Math.PI
@@ -160,8 +163,8 @@ function buildDna() {
       })
     }
 
-    // Hydrogen bond rods for this pair
-    const count = BASES[seq[i]].bonds
+    // Hydrogen bond rods for this pair (RNA has no partner strand, so none)
+    const count = rna ? 0 : BASES[seq[i]].bonds
     const rods = []
     for (let k = 0; k < count; k++) {
       const rod = new THREE.Mesh(cylinderGeo, hBondMat)
@@ -190,22 +193,27 @@ function rebuildTube(strand) {
 
 // ---------- The topic ----------
 
-export function createDnaTopic() {
+export function createDnaTopic(kind = 'dna') {
+  const rna = kind === 'rna'
   const root = new THREE.Group()
   const holder = new THREE.Group() // turns slowly on its own; root is turned by the user
   root.add(holder)
 
-  const dna = buildDna()
+  const dna = buildDna(rna)
   holder.add(dna.content)
   const n = DNA.sequence.length
+  const letters = rna ? ['A', 'U', 'G', 'C'] : ['A', 'T', 'G', 'C']
   let pull = 0
   let tubePull = -1 // the pull amount the tubes were last built for
 
   // Count each base in both strands, for the sticky note
-  const counts = { A: 0, T: 0, G: 0, C: 0 }
+  const counts = { A: 0, T: 0, G: 0, C: 0, U: 0 }
   for (const letter of DNA.sequence) {
-    counts[letter]++
-    counts[BASES[letter].partner]++
+    if (rna) counts[letter === 'T' ? 'U' : letter]++
+    else {
+      counts[letter]++
+      counts[BASES[letter].partner]++
+    }
   }
 
   const tmpA = new THREE.Vector3()
@@ -231,6 +239,7 @@ export function createDnaTopic() {
       }
 
       // Hydrogen bonds connect the two tips; they break (disappear) as soon as the pair starts opening
+      if (rna) continue
       const a = dna.strands[0].nucleotides[i]
       const b = dna.strands[1].nucleotides[i]
       for (const rod of dna.pairs[i]) {
@@ -252,14 +261,15 @@ export function createDnaTopic() {
   layout(0)
 
   return {
-    name: 'DNA',
+    name: rna ? 'RNA' : 'DNA',
     root,
     radius: 2,
-    subtitle: `Double helix · ${n} base pairs`,
+    subtitle: rna ? `Single strand · ${n} bases` : `Double helix · ${n} base pairs`,
     pullHint: 'unzip it into two strands',
+    counts,
     legend: {
-      title: 'DNA bases',
-      items: Object.keys(BASES).map((letter) => ({
+      title: rna ? 'RNA bases' : 'DNA bases',
+      items: letters.map((letter) => ({
         color: toCssColor(BASES[letter].color),
         text: `${letter}  ${BASES[letter].name} × ${counts[letter]}`,
       })),

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ParticleHero } from '../scene/particles.js'
 import { TAB_COLORS } from './hud.js'
+import { PAIRS } from '../compare/compare.js'
 
 // The app's screens and the animated moves between them:
 //   intro    front page: the ink-dot sculpture and the "Start learning" button
@@ -9,6 +10,8 @@ import { TAB_COLORS } from './hud.js'
 //   opening  the chosen card's 3D window grows to fill the screen, the other cards fall away
 //   topic    the normal app (main.js does everything)
 //   closing  the topic shrinks back into its card
+//   cmp-opening / compare / cmp-closing   the same for compare mode: the two halves of a pair card
+//            fly apart to their places (compare.js draws them), and back
 //
 // Graphics used here: one renderer draws many small views (viewport + scissor), and the
 // growing view blends between two cameras so the model never jumps.
@@ -39,6 +42,9 @@ function windowTint(hex, space) {
   return new THREE.Color().setRGB(mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255), THREE.SRGBColorSpace)
 }
 
+// 2.5 → "2½"
+const formatScore = (score) => (score % 1 ? `${Math.floor(score) || ''}½` : String(score))
+
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2)
 const lerp = (a, b, t) => a + (b - a) * t
 const copyRect = (r) => ({ left: r.left, top: r.top, width: r.width, height: r.height })
@@ -62,8 +68,10 @@ function setBodyMode(mode) {
   document.body.classList.add('mode-' + mode)
 }
 
-// world = { scene, camera, renderer }. enterTopic(i) / leaveTopic() are main.js's.
-export function createScreens({ world, topics, enterTopic, leaveTopic, handCursor }) {
+// world = { scene, camera, renderer }. enterTopic(i, { quiz }) / leaveTopic() are main.js's.
+// quizInfo(topic) = null if the topic has no quiz, else { questions, best } (best = null or { score, total })
+// compare = the Compare (compare.js). enterCompare(k) / leaveCompare() are main.js's.
+export function createScreens({ world, topics, enterTopic, leaveTopic, handCursor, quizInfo, compare, enterCompare, leaveCompare }) {
   const { renderer, scene, camera } = world
   const introEl = document.getElementById('intro')
   const menuEl = document.getElementById('menu')
@@ -77,6 +85,12 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
   let startPull = 0
   let startScale = 1
   let afterStart = null
+  let tab = 'explore'  // menu tab: 'explore' (all topics), 'quiz' or 'compare'
+  let quizTab = false  // the menu shows only the topics with a quiz, and opening one starts its quiz
+  let openWithQuiz = false
+  let chosenPair = -1  // compare mode: which pair card
+  let move = null      // compare mode: how the models turn while they fly ({ turn, endTurn, scale, pull, forward })
+  let menuSeen = false
   const startTurn = new THREE.Quaternion()
   const IDENTITY = new THREE.Quaternion()
   setBodyMode('intro')
@@ -142,9 +156,12 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     const text = document.createElement('span')
     text.className = 'tc-text'
     text.textContent = CARD_TEXT[i] || ''
-    card.append(win, label, text)
+    const quizLine = document.createElement('span')
+    quizLine.className = 'tc-quiz'
+    card.append(win, label, text, quizLine)
+    if (!quizInfo(topic)) card.classList.add('no-quiz')
 
-    card.addEventListener('click', () => openTopic(i))
+    card.addEventListener('click', () => openTopic(i, { quiz: quizTab }))
     // Tilt towards the mouse, like a card on a desk
     card.addEventListener('pointermove', (e) => {
       const r = card.getBoundingClientRect()
@@ -161,6 +178,83 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
   const windows = cards.map((c) => c.querySelector('.tc-window'))
   const tints = topics.map((topic, i) => windowTint(TAB_COLORS[i % TAB_COLORS.length], topic.theme === 'space'))
 
+  // ---------- Compare tab: one card per pair (the window shows both models, split in two) ----------
+
+  const pairCards = PAIRS.map((pair, k) => {
+    const card = document.createElement('button')
+    card.type = 'button'
+    card.className = 'topic-pick pair-pick'
+    card.dataset.hand = ''
+    card.style.setProperty('--tab-color', pair.colors[0])
+    card.style.setProperty('--tab-color-2', pair.colors[1])
+    card.style.setProperty('--i', k)
+    card.style.setProperty('--tilt', `${(k % 2 ? 1 : -1) * 0.7}deg`)
+    const win = document.createElement('span')
+    win.className = 'tc-window'
+    const vs = document.createElement('span')
+    vs.className = 'tc-vs'
+    vs.textContent = 'vs'
+    win.append(vs)
+    const label = document.createElement('span')
+    label.className = 'tc-label'
+    const key = document.createElement('kbd')
+    key.textContent = k + 1
+    const name = document.createElement('span')
+    name.className = 'tc-name'
+    name.textContent = pair.title
+    label.append(key, name)
+    const text = document.createElement('span')
+    text.className = 'tc-text'
+    text.textContent = pair.text
+    card.append(win, label, text)
+    card.addEventListener('click', () => openCompare(k))
+    gridEl.append(card)
+    return card
+  })
+  const pairWindows = pairCards.map((c) => c.querySelector('.tc-window'))
+
+  // ---------- Menu tabs: All topics / Quizzes ----------
+
+  const tabButtons = [...document.querySelectorAll('#menu-tabs [data-tab]')]
+  const hintEl = document.getElementById('menu-hint')
+  const quizCards = () => cards.filter((c) => !c.classList.contains('no-quiz'))
+
+  function setTab(name) {
+    tab = name
+    quizTab = tab === 'quiz'
+    menuEl.classList.toggle('quiz-tab', quizTab)
+    menuEl.classList.toggle('compare-tab', tab === 'compare')
+    tabButtons.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab))
+    if (tab === 'compare') {
+      compare.ensureBuilt()
+      hintEl.innerHTML = `Point at a pair and pinch, click it, press <kbd>1</kbd>–<kbd>${PAIRS.length}</kbd>, or say "compare carbon and oxygen"`
+    } else if (quizTab) {
+      const n = quizCards().length
+      hintEl.innerHTML = `Point at a quiz and pinch, click it, or press <kbd>1</kbd>–<kbd>${n}</kbd>`
+      quizCards().forEach((card, k) => {
+        const info = quizInfo(topics[cards.indexOf(card)])
+        card.querySelector('kbd').textContent = k + 1
+        const best = info.best ? ` · best ${formatScore(info.best.score)} / ${info.best.total}` : ' · not taken yet'
+        card.querySelector('.tc-quiz').textContent = `Quiz: ${info.questions} questions${best}`
+      })
+    } else {
+      hintEl.innerHTML = 'Point at a card and pinch, click it, press <kbd>1</kbd>–<kbd>7</kbd>, or say its name'
+      cards.forEach((card, i) => (card.querySelector('kbd').textContent = i + 1))
+    }
+  }
+  tabButtons.forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)))
+
+  // Number key n in the menu: the n-th card that is shown
+  function openNumber(n) {
+    if (tab === 'compare') {
+      if (pairCards[n - 1]) openCompare(n - 1)
+      return
+    }
+    const shown = quizTab ? quizCards() : cards
+    const card = shown[n - 1]
+    if (card) openTopic(cards.indexOf(card), { quiz: quizTab })
+  }
+
   const isHot = (i) =>
     cards[i].matches(':hover') || cards[i].classList.contains('hand-hover') || cards[i].matches(':focus-visible')
 
@@ -169,7 +263,11 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
   const previewTurn = topics.map(() => new THREE.Quaternion())
   const euler = new THREE.Euler()
 
-  function updatePreviews(dt, skip) {
+  function updatePreviews(dt, skip, skipPair = -1) {
+    if (tab === 'compare' || skipPair >= 0) {
+      const hot = pairCards.findIndex((c) => c.matches(':hover') || c.classList.contains('hand-hover') || c.matches(':focus-visible'))
+      compare.updatePreviews(dt, hot, skipPair)
+    }
     topics.forEach((topic, i) => {
       spin[i] += dt * (isHot(i) ? SCREEN_SETTINGS.hoverSpin : SCREEN_SETTINGS.menuSpin)
       previewTurn[i].setFromEuler(euler.set(0.22, spin[i], 0))
@@ -216,7 +314,16 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
 
   // All card previews except `skip`. shownFor = seconds since the cards started appearing
   // (each card's 3D appears just after its paper does).
-  function drawCards(skip, shownFor = Infinity) {
+  function drawCards(skip, shownFor = Infinity, skipPair = -1) {
+    if (tab === 'compare') {
+      pairCards.forEach((card, k) => {
+        if (k === skipPair || shownFor < k * 0.07 + 0.15) return
+        const r = pairWindows[k].getBoundingClientRect()
+        if (r.width < 2 || r.bottom < 0 || r.top > window.innerHeight) return
+        compare.drawCard(k, r)
+      })
+      return
+    }
     cards.forEach((card, i) => {
       if (i === skip || shownFor < i * 0.07 + 0.15) return
       const r = windows[i].getBoundingClientRect()
@@ -240,14 +347,15 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     hero.flyToRects(cards.map((c) => c.getBoundingClientRect()), camera)
   }
 
-  // Menu → topic i (from the front page: start first)
-  function openTopic(i) {
+  // Menu → topic i (from the front page: start first). quiz = start its quiz once it is open.
+  function openTopic(i, { quiz = false } = {}) {
     if (mode === 'intro') {
-      start(() => openTopic(i))
+      start(() => openTopic(i, { quiz }))
       return
     }
     if (mode !== 'menu') return
     mode = 'opening'
+    openWithQuiz = quiz && !!quizInfo(topics[i])
     chosen = i
     t = 0
     fromRect = copyRect(windows[i].getBoundingClientRect())
@@ -260,6 +368,10 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
 
   // Topic → menu
   function showMenu() {
+    if (mode === 'compare') {
+      closeCompare()
+      return
+    }
     if (mode !== 'topic') return
     const info = leaveTopic()
     chosen = info.index
@@ -271,6 +383,8 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     startScale = root.scale.x
     menuEl.hidden = false
     menuEl.classList.remove('opening', 'pre')
+    // the topic shrinks back into its card, so that card must be shown
+    setTab(quizTab && quizInfo(topics[chosen]) ? 'quiz' : 'explore')
     cards.forEach((c) => c.classList.remove('chosen', 'landed'))
     cards[chosen].classList.add('waiting') // its paper appears when the model lands on it
     restartClass(menuEl, 'entering')
@@ -278,11 +392,61 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     document.body.classList.remove('space')
   }
 
+  // Menu (or a topic) → compare pair k: the pair card's window splits, each half flies to its place
+  function openCompare(k) {
+    if (mode === 'intro') {
+      start(() => openCompare(k))
+      return
+    }
+    compare.ensureBuilt()
+    if (mode === 'menu') {
+      fromRect = copyRect(pairWindows[k].getBoundingClientRect())
+      move = { turn: compare.previewTurnOf(k), endTurn: IDENTITY, scale: 1, pull: 0, forward: true }
+      pairCards[k].classList.add('chosen')
+      menuEl.classList.remove('entering')
+      restartClass(menuEl, 'opening')
+    } else if (mode === 'topic') {
+      // from a topic: the screen splits in two
+      leaveTopic()
+      fromRect = fullRect()
+      move = { turn: IDENTITY, endTurn: IDENTITY, scale: 1, pull: 0, forward: true }
+      setBodyMode('menu')
+    } else {
+      return
+    }
+    document.body.classList.remove('space')
+    mode = 'cmp-opening'
+    chosenPair = k
+    t = 0
+  }
+
+  // Compare → menu: the two models fly back into their card
+  function closeCompare() {
+    const info = leaveCompare()
+    chosenPair = compare.pairIndex
+    move = { turn: info.turn, endTurn: compare.previewTurnOf(chosenPair), scale: info.scale, pull: info.pull, forward: false }
+    mode = 'cmp-closing'
+    t = 0
+    menuEl.hidden = false
+    menuEl.classList.remove('opening', 'pre')
+    setTab('compare')
+    pairCards.forEach((c) => c.classList.remove('chosen', 'landed'))
+    pairCards[chosenPair].classList.add('waiting')
+    restartClass(menuEl, 'entering')
+    setBodyMode('menu')
+  }
+
   // Keyboard: ← → moves between cards
   function moveFocus(step) {
-    const now = cards.indexOf(document.activeElement)
-    const next = now < 0 ? 0 : (now + step + cards.length) % cards.length
-    cards[next].focus()
+    if (tab === 'compare') {
+      const now = pairCards.indexOf(document.activeElement)
+      pairCards[now < 0 ? 0 : (now + step + pairCards.length) % pairCards.length].focus()
+      return
+    }
+    const shown = quizTab ? quizCards() : cards
+    const now = shown.indexOf(document.activeElement)
+    const next = now < 0 ? 0 : (now + step + shown.length) % shown.length
+    shown[next].focus()
   }
 
   // ---------- Every frame (all screens except "topic") ----------
@@ -329,10 +493,52 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     }
 
     if (mode === 'menu') {
+      if (!menuSeen) {
+        // build the compare models while the menu is quiet, so the Compare tab opens at once
+        menuSeen = true
+        setTimeout(() => compare.warmUp(), 900)
+      }
       updatePreviews(dt)
       beginViews()
       drawCards(-1)
       endViews()
+      return
+    }
+
+    if (mode === 'cmp-opening') {
+      t += dt
+      const u = ease(Math.min(1, t / SCREEN_SETTINGS.openTime))
+      updatePreviews(dt, -1, chosenPair)
+      beginViews()
+      if (t < 0.3 && !menuEl.hidden) drawCards(-1, Infinity, chosenPair) // the others fall away
+      compare.drawMove(chosenPair, fromRect, u, move, dt)
+      endViews()
+      if (u >= 1) {
+        mode = 'compare'
+        menuEl.hidden = true
+        menuEl.classList.remove('opening', 'entering')
+        pairCards[chosenPair].classList.remove('chosen')
+        setBodyMode('topic')
+        enterCompare(chosenPair)
+      }
+      return
+    }
+
+    if (mode === 'cmp-closing') {
+      t += dt
+      const p = ease(Math.min(1, t / SCREEN_SETTINGS.closeTime))
+      updatePreviews(dt, -1, chosenPair)
+      move.endTurn = compare.previewTurnOf(chosenPair) // the card keeps turning: land on it
+      beginViews()
+      drawCards(-1, t, chosenPair)
+      compare.drawMove(chosenPair, copyRect(pairWindows[chosenPair].getBoundingClientRect()), 1 - p, move, dt)
+      endViews()
+      if (p >= 1) {
+        mode = 'menu'
+        pairCards[chosenPair].classList.remove('waiting')
+        pairCards[chosenPair].classList.add('landed')
+        pairCards[chosenPair].focus({ preventScroll: true })
+      }
       return
     }
 
@@ -356,7 +562,7 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
         menuEl.classList.remove('opening', 'entering')
         cards[chosen].classList.remove('chosen')
         setBodyMode('topic')
-        enterTopic(chosen)
+        enterTopic(chosen, { quiz: openWithQuiz })
       }
       return
     }
@@ -389,8 +595,17 @@ export function createScreens({ world, topics, enterTopic, leaveTopic, handCurso
     get mode() {
       return mode
     },
+    get quizTab() {
+      return quizTab
+    },
+    get tab() {
+      return tab
+    },
     start,
     openTopic,
+    openCompare,
+    openNumber,
+    setTab,
     showMenu,
     moveFocus,
     update,

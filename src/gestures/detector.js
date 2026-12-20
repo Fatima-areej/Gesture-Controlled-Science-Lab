@@ -77,6 +77,7 @@ export function detectGesture(p, screen, aspect, wasPinching = false) {
   else if (measures.gap2D < pinchLimit && measures.gap3D < s.pinchDepthLimit) gesture = 'pinch'
   else if (index && middle && ring && pinky) gesture = 'open' // thumb not required: it's often bent
   else if (index && !middle && !ring && !pinky) gesture = 'point'
+  else if (index && middle && !ring && !pinky) gesture = 'peace' // V sign: frees the model in a quiz
 
   return { gesture, measures }
 }

@@ -19,6 +19,7 @@ const GESTURE_WORDS = {
   pinch: 'pinch',
   open: 'open hand',
   fist: 'fist',
+  peace: 'two fingers',
   none: '…',
 }
 
@@ -253,11 +254,11 @@ export function setVoiceReply(text) {
   voiceReplyEl.textContent = '→ ' + text
 }
 
-// ---------- Fist held: progress ring (a held fist opens the menu) ----------
+// ---------- Fists held: progress ring (two held fists open the menu) ----------
 const fistMeterEl = $('fist-meter')
 const fistRingEl = fistMeterEl.querySelector('.fm-ring')
 
-// progress: 0 = hidden, then 0..1 while the fist is held
+// progress: 0 = hidden, then 0..1 while both fists are held
 export function setFistMeter(progress) {
   fistMeterEl.classList.toggle('visible', progress > 0)
   fistRingEl.style.setProperty('--p', Math.min(1, progress).toFixed(3))

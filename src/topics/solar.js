@@ -33,7 +33,8 @@ const TEX = '/textures/planets/'
 // tilt = real axial tilt in degrees. spin = turning speed for the animation (not real).
 // focus = how big the view is when flying to it. color = colour in the legend (and before the picture loads).
 // short = one-line description for the overview list.
-const BODIES = [
+// (compare mode uses the same facts for planet vs planet)
+export const BODIES = [
   {
     id: 'sun', name: 'The Sun', kind: 'our star', radius: 0.3, focus: 0.36, spin: 0.04, color: '#ffb347',
     facts: [

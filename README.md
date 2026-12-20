@@ -20,7 +20,7 @@ Everything is local: the hand-tracking model (`public/models`), its WASM files (
 
 1. **Front page.** The title writes itself in pen. On the right, about 9,000 ink dots form a stippled drawing that morphs from an atom to DNA, a molecule, a cell, the inside of the Earth and Saturn. The dots move out of the way of your finger or mouse. **Start learning** (click, point and pinch, say "start", or press `Enter`) sends the dots flying to the outlines of the topic cards.
 2. **Menu.** One card per topic, each with a live, turning 3D preview. Point at a card and pinch, click it, press `1`–`7`, use `←` `→` and `Enter`, or say its name.
-3. **Topic.** The chosen card's 3D window grows into the full view. To go back: **hold a fist** for a moment (a ring fills up first), say "menu", press `Esc`, or click "‹ All topics".
+3. **Topic.** The chosen card's 3D window grows into the full view. To go back: **hold both hands in fists** for a moment (a ring fills up first), say "menu", press `Esc`, or click "‹ All topics".
 
 ## Controls
 
@@ -30,7 +30,7 @@ Everything is local: the hand-tracking model (`public/models`), its WASM files (
 | Pinch (thumb + index) and move | Rotates the model |
 | Pinch with both hands, move apart / together | Zoom in / out |
 | Both hands open and straight, move apart | Pull apart: cut open / unzip / spread (depends on the topic) |
-| Hold a fist (about 0.7 s) | Back to the menu |
+| Hold both hands in fists (about 0.7 s) | Back to the menu |
 | On the front page and menu: point, then pinch | Click the button or card under the cursor |
 
 Mouse / touch (same actions as the gestures, also for the gesture-vs-mouse study):

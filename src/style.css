@@ -1236,3 +1236,1201 @@ body:not(.mode-topic) #space-credit {
     animation-delay: 0s;
   }
 }
+
+/* =====================================================================
+   QUIZ
+   ===================================================================== */
+
+/* ----- Menu: "All topics" / "Quizzes" tabs ----- */
+#menu-tabs {
+  position: absolute;
+  left: 100%;
+  top: 40px;
+  margin-left: 40px;
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+}
+#menu-tabs button {
+  padding: 4px 18px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 9px 5px 8px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-family: var(--font-hand);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: transform 0.15s, color 0.15s;
+}
+#menu-tabs button:hover,
+#menu-tabs button.hand-hover {
+  transform: translateY(-3px);
+  color: var(--ink);
+}
+#menu-tabs button.active {
+  background: var(--sticky);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--red-pen), var(--shadow);
+}
+/* the Quizzes tab shows only the topics that have a quiz, bigger */
+#menu.quiz-tab .topic-pick.no-quiz {
+  display: none;
+}
+#menu.quiz-tab .topic-pick {
+  width: calc((100% - 44px) / 3);
+  height: calc((100% - 22px) * 0.72);
+}
+.tc-quiz {
+  display: none;
+  margin-top: 6px;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--red-pen);
+}
+#menu.quiz-tab .tc-quiz {
+  display: block;
+}
+
+/* ----- "Quiz me" next to "All topics" ----- */
+#quiz-button {
+  pointer-events: auto;
+  padding: 0 10px 1px;
+  border: 1.5px solid var(--red-pen);
+  border-radius: 4px 9px 5px 8px;
+  background: var(--card);
+  font-family: var(--font-hand);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--red-pen);
+  cursor: pointer;
+}
+#quiz-button:hover {
+  background: var(--sticky);
+}
+#quiz-button[hidden] {
+  display: none;
+}
+
+/* ----- While a quiz runs: the panel takes the guide card's place ----- */
+body.quizzing #guide-card,
+body.quizzing #variant-keys {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ----- The panel: an index card on the right, between the tabs and the webcam photo ----- */
+/* Next to the webcam photo, using the full height, so four answers always fit without scrolling
+   (a hand cannot scroll). Tall screens: above the photo instead. */
+#quiz-panel {
+  position: fixed;
+  z-index: 5;
+  right: 300px;
+  top: 78px;
+  bottom: 26px;
+  width: min(380px, 32vw);
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 18px 12px;
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(transparent 0 25px, var(--card-rule) 25px 26px);
+  background-position: 0 46px;
+  box-shadow: var(--shadow);
+  transform: translateX(30px) rotate(-0.8deg);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s;
+}
+@media (min-height: 900px) {
+  #quiz-panel {
+    right: 30px;
+    bottom: 300px;
+  }
+}
+body.quizzing.mode-topic #quiz-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: rotate(-0.8deg);
+}
+/* tape on top */
+#quiz-panel::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 38%;
+  width: 24%;
+  height: 24px;
+  background: var(--tape);
+  transform: rotate(-2deg);
+}
+.qz-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.qz-title {
+  font-family: var(--font-hand);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.qz-count {
+  flex: 1;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.qz-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.qz-close:hover {
+  border-color: var(--red-pen);
+  color: var(--red-pen);
+}
+.qz-progress {
+  height: 5px;
+  margin: 6px 0 4px;
+  border-radius: 3px;
+  background: var(--card-rule);
+  overflow: hidden;
+}
+.qz-progress span {
+  display: block;
+  height: 100%;
+  background: var(--red-pen);
+  transition: width 0.4s ease;
+}
+/* the question scrolls if it is long */
+.qz-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 6px 0;
+}
+.qz-question {
+  margin: 8px 0 4px;
+  font-family: var(--font-hand);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.qz-how {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.qz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qz-button {
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.qz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px;
+  text-align: left;
+  font-size: 15px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px 10px 6px 9px;
+  background: #fff;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+.qz-option:hover:not(:disabled),
+.qz-option.hand-hover {
+  transform: translateX(-4px);
+  background: var(--sticky);
+}
+.qz-option:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.qz-option.right {
+  opacity: 1;
+  border-color: #2a9d5c;
+  background: #dcf3e4;
+  box-shadow: 0 0 0 2px #2a9d5c;
+}
+.qz-option.wrong {
+  border-color: var(--red-pen);
+  background: #fde3e5;
+  text-decoration: line-through;
+  text-decoration-color: var(--red-pen);
+}
+.qz-feedback {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--ink-soft);
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.qz-feedback strong {
+  font-weight: 600;
+}
+.qz-feedback.right {
+  border-color: #2a9d5c;
+}
+.qz-feedback.half {
+  border-color: #e9a23b;
+}
+.qz-feedback.wrong {
+  border-color: var(--red-pen);
+}
+.qz-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.qz-actions .qz-skip {
+  margin-right: auto; /* Skip on the left, Next on the right: never in the same place */
+}
+.qz-actions.qz-end {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+}
+.qz-actions .qz-button {
+  min-height: 42px;
+  padding: 4px 18px 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 9px 5px 8px;
+  background: #fff;
+  font-family: var(--font-hand);
+  font-size: 23px;
+  font-weight: 700;
+  transition: transform 0.15s, background 0.15s;
+}
+.qz-actions .qz-button:hover,
+.qz-actions .qz-button.hand-hover {
+  transform: translateY(-3px);
+  background: var(--sticky);
+}
+.qz-actions .qz-next,
+.qz-actions .qz-again {
+  border-color: var(--red-pen);
+  color: var(--red-pen);
+}
+.qz-actions .qz-skip {
+  color: var(--ink-soft);
+}
+
+/* ----- Score card ----- */
+.qz-results {
+  text-align: center;
+  padding-top: 4px;
+}
+.qz-verdict {
+  font-family: var(--font-hand);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--red-pen);
+}
+.qz-score {
+  display: inline-block;
+  margin: 4px 0 2px;
+  padding: 2px 28px 8px;
+  border: 3px solid var(--red-pen);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; /* hand-drawn circle */
+  transform: rotate(-4deg);
+  font-family: var(--font-hand);
+  font-weight: 700;
+  line-height: 1;
+  animation: qz-stamp 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.qz-got {
+  font-size: 72px;
+}
+.qz-of {
+  font-size: 34px;
+  color: var(--ink-soft);
+}
+@keyframes qz-stamp {
+  from {
+    transform: rotate(-12deg) scale(1.6);
+    opacity: 0;
+  }
+}
+.qz-meta {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.qz-meta b {
+  color: var(--red-pen);
+}
+.qz-subhead {
+  margin: 14px 0 4px;
+  text-align: left;
+  font-family: var(--font-hand);
+  font-size: 23px;
+  font-weight: 700;
+}
+.qz-missed {
+  margin: 0;
+  padding: 0 0 0 18px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.qz-missed li {
+  margin-bottom: 6px;
+}
+.qz-missed b {
+  display: block;
+  color: #2a9d5c;
+  font-weight: 600;
+}
+.qz-perfect {
+  font-size: 14px;
+}
+
+/* ----- Model locked / free (hands) ----- */
+.qz-mode {
+  margin: 2px 0 4px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(29, 53, 87, 0.07);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+#quiz-panel.model-free .qz-mode {
+  background: var(--sticky);
+  color: var(--ink);
+}
+
+/* The answer a pinch will choose: marked as soon as the fingers start closing */
+.qz-option.hand-lock,
+.qz-actions .qz-button.hand-lock {
+  background: var(--sticky);
+  border-color: var(--red-pen);
+  box-shadow: 0 0 0 3px var(--red-pen);
+  transform: translateX(-4px);
+}
+
+/* ----- Solar system: the panel stays a light card on the dark page ----- */
+body.space #quiz-panel {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+body.space #quiz-button {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* ----- Hand pointer over the quiz card: dark, so it shows on the white card ----- */
+#cursor.over-card,
+body.space #cursor.over-card {
+  border-color: var(--ink);
+  background: rgba(29, 53, 87, 0.12);
+}
+#cursor.over-card::after,
+body.space #cursor.over-card::after {
+  background: var(--ink);
+}
+
+/* ----- Pinch ring: a thin red line that fills while the fingers close, full when the pinch chooses ----- */
+.pinch-ring {
+  --p: 0;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: conic-gradient(var(--red-pen) calc(var(--p) * 360deg), rgba(230, 57, 70, 0.14) 0);
+  /* only a 2.5 px line of the disc is left */
+  -webkit-mask: radial-gradient(circle, transparent 18.5px, #000 19px);
+  mask: radial-gradient(circle, transparent 18.5px, #000 19px);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 11;
+  transition: opacity 0.12s;
+}
+.pinch-ring.visible {
+  opacity: 1;
+}
+.pinch-ring.done {
+  animation: pinch-done 0.45s ease-out forwards;
+}
+@keyframes pinch-done {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* =====================================================================
+   COMPARE MODE: two models side by side, the difference board in the middle
+   ===================================================================== */
+
+/* menu: the Compare tab shows only the pair cards (and the pair cards only show there) */
+#menu .pair-pick,
+#menu.compare-tab .topic-pick:not(.pair-pick) {
+  display: none;
+}
+#menu.compare-tab .pair-pick {
+  display: flex;
+  width: calc((100% - 44px) / 3);
+  height: calc((100% - 22px) / 2); /* 6 pairs: 2 rows of 3, like the topic cards */
+  border-top: 9px solid transparent;
+  border-image: linear-gradient(90deg, var(--tab-color) 50%, var(--tab-color-2) 50%) 1;
+}
+.pair-pick .tc-window {
+  position: relative;
+}
+/* (the window is positioned, so its paper shadow would cover the text: lift the text above it) */
+.pair-pick .tc-label,
+.pair-pick .tc-text {
+  position: relative;
+}
+/* "vs" in the middle of the split window, like a pencil note on the fold */
+.tc-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  padding: 0 8px 3px;
+  border: 2px solid var(--red-pen);
+  border-radius: 50%;
+  background: var(--card);
+  font-family: var(--font-hand);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--red-pen);
+}
+.pair-pick .tc-window::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  bottom: 8%;
+  border-left: 2px dashed rgba(29, 53, 87, 0.3);
+}
+
+/* "Compare" next to "Quiz me" */
+#compare-button {
+  pointer-events: auto;
+  padding: 0 10px 1px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 9px 5px 8px;
+  background: var(--card);
+  font-family: var(--font-hand);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+#compare-button:hover {
+  background: var(--sticky);
+}
+#compare-button[hidden] {
+  display: none;
+}
+
+/* While comparing: the topic's own parts are hidden */
+body.comparing #topic-tabs,
+body.comparing #guide-card,
+body.comparing #legend,
+body.comparing #quiz-button,
+body.comparing #compare-button,
+body.comparing #variant-keys,
+body.comparing #quiz-panel,
+body.comparing #topic-name,
+body.comparing #topic-card .pen-underline,
+body.comparing #topic-subtitle {
+  display: none !important;
+}
+
+/* ----- The difference board: an index card between the two models ----- */
+#compare-board {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 12px;
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(transparent 0 25px, var(--card-rule) 25px 26px);
+  background-position: 0 40px;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(24px) rotate(0.6deg);
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s;
+}
+body.comparing.mode-topic #compare-board {
+  opacity: 1;
+  visibility: visible;
+  transform: rotate(0.6deg);
+}
+#compare-board::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 36%;
+  width: 28%;
+  height: 24px;
+  background: var(--tape);
+  transform: rotate(2deg);
+}
+.cmp-kicker {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.cmp-title {
+  font-family: var(--font-hand);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.05;
+  padding-bottom: 6px;
+  border-bottom: 2.5px solid var(--red-pen);
+}
+.cmp-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 8px;
+}
+.cmp-lead {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.cmp-how {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.cmp-note {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-left: 4px solid var(--red-pen);
+  background: var(--sticky);
+  font-size: 13px;
+}
+
+/* Rows / chips that can be pinned */
+.cmp-row {
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  border-radius: 5px 9px 6px 8px;
+  background: transparent;
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+.cmp-row:disabled {
+  cursor: default;
+}
+.cmp-row:not(:disabled):hover,
+.cmp-row.hand-hover {
+  background: var(--sticky);
+  border-color: var(--ink);
+}
+.cmp-row.hand-lock,
+.cmp-step.hand-lock {
+  background: var(--sticky);
+  border-color: var(--red-pen);
+  box-shadow: 0 0 0 3px var(--red-pen);
+}
+.cmp-row.pinned {
+  background: #fde3e5;
+  border-color: var(--red-pen);
+}
+
+/* Cells: three groups of chips */
+.cmp-group {
+  margin-top: 8px;
+}
+.cmp-group-title {
+  font-family: var(--font-hand);
+  font-size: 21px;
+  font-weight: 700;
+}
+.cmp-group.only-b .cmp-group-title {
+  color: #2a8c4a;
+}
+.cmp-group.only-a .cmp-group-title {
+  color: #c2410c;
+}
+.cmp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cmp-chipbtn {
+  min-height: 36px;
+  padding: 3px 10px;
+  border-color: rgba(29, 53, 87, 0.35);
+  background: #fff;
+  font-size: 13.5px;
+}
+
+/* Atoms and molecules: numbers side by side with bars */
+.cmp-table {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cmp-table .cmp-row {
+  display: grid;
+  grid-template-columns: 30px 1fr 74px 1fr 30px;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 2px 4px;
+}
+.cmp-val {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cmp-val.a {
+  text-align: right;
+}
+.cmp-label {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.cmp-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card-rule);
+  overflow: hidden;
+}
+.cmp-bar.a {
+  justify-content: flex-end; /* the left bar grows towards the left model */
+}
+.cmp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink-soft);
+  transition: width 0.4s ease;
+}
+.cmp-bar.more i {
+  background: var(--red-pen);
+}
+.cmp-shells {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 4px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 700;
+}
+.cmp-shells span:first-child {
+  text-align: right;
+}
+.cmp-mid {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.cmp-formula {
+  font-size: 24px;
+}
+.cmp-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cmp-notes li {
+  margin-bottom: 4px;
+}
+
+/* ----- Name plates above each model, with ‹ › ----- */
+.cmp-plate {
+  position: fixed;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 4px;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+body.comparing.mode-topic .cmp-plate {
+  display: flex;
+}
+.cmp-side {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--card);
+  background: var(--ink);
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+}
+.cmp-name {
+  font-family: var(--font-hand);
+  font-size: 28px;
+  font-weight: 700;
+}
+.cmp-step {
+  width: 44px;
+  height: 40px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px 10px 6px 9px;
+  background: #fff;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cmp-step:hover,
+.cmp-step.hand-hover {
+  background: var(--sticky);
+}
+.cmp-step[hidden] {
+  display: none;
+}
+
+/* Each side's handwritten notes */
+.cmp-labels {
+  display: none;
+}
+body.comparing.mode-topic .cmp-labels {
+  display: block;
+}
+
+/* ----- Twin threads: red ink from a part to its twin on the other side ----- */
+#compare-threads {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9;
+  pointer-events: none;
+}
+.cmp-thread {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 7;
+  opacity: 0;
+  animation: cmp-ants 0.8s linear infinite;
+}
+.cmp-dot {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-width: 2.5;
+  opacity: 0;
+}
+.cmp-thread.visible,
+.cmp-dot.visible {
+  opacity: 0.9;
+}
+@keyframes cmp-ants {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+.cmp-chip {
+  position: fixed;
+  z-index: 9;
+  max-width: 240px;
+  padding: 3px 10px 4px;
+  transform: translate(-50%, calc(-100% - 14px)) rotate(-1.5deg);
+  background: var(--sticky);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  line-height: 1.3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.cmp-chip.visible {
+  opacity: 1;
+}
+
+/* ----- Stamp on the side that does NOT have the part ----- */
+.cmp-stamp {
+  position: fixed;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 260px;
+  padding: 6px 18px 8px;
+  border: 3px solid var(--red-pen);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+  background: rgba(255, 253, 248, 0.9);
+  color: var(--red-pen);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(-7deg) scale(1.4);
+  transition: opacity 0.15s, transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.cmp-stamp.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(-7deg) scale(1);
+}
+.cmp-stamp strong {
+  font-family: var(--font-hand);
+  font-size: 30px;
+  line-height: 1.05;
+}
+.cmp-stamp span {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+/* =====================================================================
+   SETTINGS: an index card in the middle of the screen
+   ===================================================================== */
+#menu-tabs .settings-open-button {
+  margin-left: 18px;
+  border-style: dashed;
+}
+#settings-button {
+  pointer-events: auto;
+  padding: 0 10px 1px;
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: 4px 9px 5px 8px;
+  background: var(--card);
+  font-family: var(--font-hand);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+#settings-button:hover {
+  background: var(--sticky);
+  color: var(--ink);
+}
+body.space #settings-button {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+#settings {
+  position: fixed;
+  inset: 0;
+  z-index: 8; /* above everything but the hand pointer (10) and its ring (11) */
+  display: grid;
+  place-items: center;
+  padding: 20px 20px 20px 20px;
+  background: rgba(29, 53, 87, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+body.settings-open #settings {
+  opacity: 1;
+  visibility: visible;
+}
+.st-card {
+  position: relative;
+  width: min(660px, 94vw);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 14px 22px 14px;
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(transparent 0 25px, var(--card-rule) 25px 26px);
+  background-position: 0 58px;
+  box-shadow: 0 14px 40px rgba(29, 53, 87, 0.3);
+  color: var(--ink);
+  transform: translateY(20px) rotate(-0.6deg);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+body.settings-open .st-card {
+  transform: rotate(-0.6deg);
+}
+.st-card::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 42%;
+  width: 16%;
+  height: 22px;
+  background: var(--tape);
+  transform: rotate(-2deg);
+}
+.st-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2.5px solid var(--red-pen);
+}
+.st-head h2 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 36px;
+  line-height: 1;
+}
+.st-sub {
+  flex: 1;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.st-close {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.st-close:hover,
+.st-close.hand-hover,
+.st-close.hand-lock {
+  border-color: var(--red-pen);
+  color: var(--red-pen);
+}
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 6px;
+  border-radius: 6px;
+}
+.st-row.focus {
+  background: rgba(255, 243, 166, 0.45);
+}
+.st-text {
+  flex: 1;
+  min-width: 0;
+}
+.st-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-hand);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.st-title kbd {
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+.st-help {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.st-choices {
+  display: flex;
+  gap: 6px;
+}
+.st-choice {
+  min-width: 82px;
+  min-height: 42px;
+  padding: 2px 10px 4px;
+  border: 1.5px solid rgba(29, 53, 87, 0.45);
+  border-radius: 5px 10px 6px 9px;
+  background: #fff;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+/* the app's own tuning is marked with a small dot */
+.st-choice.default::after {
+  content: ' •';
+  color: var(--ink-soft);
+}
+.st-choice:hover,
+.st-choice.hand-hover {
+  transform: translateY(-2px);
+  background: var(--sticky);
+}
+.st-choice.hand-lock {
+  background: var(--sticky);
+  border-color: var(--red-pen);
+  box-shadow: 0 0 0 3px var(--red-pen);
+}
+.st-choice.active {
+  border-color: var(--red-pen);
+  background: #fde3e5;
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--red-pen);
+}
+
+/* Hand check: the thumb-index gap, with the pinch line */
+.st-check {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1.5px dashed rgba(29, 53, 87, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.st-check-title {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 700;
+}
+.st-hands {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.st-hand {
+  display: grid;
+  grid-template-columns: 52px 1fr 100px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.st-hand-gesture {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.st-gap {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--card-rule);
+}
+.st-gap i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--ink-soft);
+  transition: width 0.08s linear;
+}
+.st-gap.pinching i {
+  background: var(--red-pen);
+}
+/* the pinch line: the bar must get shorter than this */
+.st-gap b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--red-pen);
+  border-radius: 2px;
+}
+.st-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.st-keys {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.st-reset {
+  min-height: 42px;
+  padding: 2px 16px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px 9px 5px 8px;
+  background: #fff;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.st-reset:hover,
+.st-reset.hand-hover,
+.st-reset.hand-lock {
+  background: var(--sticky);
+}
+
+/* the top row now holds All topics, Quiz me, Compare and Settings: the page note would run under the tabs */
+#topic-page {
+  display: none;
+}
+
+/* ----- Header buttons (All topics, Quiz me, Compare, Settings) chosen with a pinch ----- */
+#topic-card [data-pick].hand-hover {
+  text-decoration: underline wavy;
+  outline: 2px dashed var(--ink);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+#topic-card [data-pick].hand-lock {
+  outline: 3px solid var(--red-pen);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* DNA vs RNA: facts in words, side by side */
+.cmp-facts {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0 4px;
+  font-size: 14px;
+  align-items: baseline;
+}
+.cmp-facts .cmp-val.a {
+  text-align: right;
+}
+.cmp-facts .cmp-label {
+  text-align: center;
+  opacity: 0.7;
+  font-size: 12px;
+}
+.cmp-caption {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.7;
+}
+/* numbers with many digits (km): the value columns fit the number */
+.cmp-table.wide .cmp-row {
+  grid-template-columns: auto 1fr 78px 1fr auto;
+}
+.cmp-table.wide .cmp-val {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.cmp-facts .cmp-val {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Compare tab on a short screen: the picture gets smaller, the name and text keep their room */
+#menu.compare-tab .pair-pick .tc-window {
+  min-height: 40px;
+}
+#menu.compare-tab .pair-pick .tc-label,
+#menu.compare-tab .pair-pick .tc-text {
+  flex-shrink: 0;
+}

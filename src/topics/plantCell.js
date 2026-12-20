@@ -46,7 +46,7 @@ const PLANT_FACTS = {
 // =====================================================================
 // 1. WHOLE PLANT CELL
 // =====================================================================
-function buildWholePlantCell(planes) {
+export function buildWholePlantCell(planes) {
   const group = new THREE.Group()
   const labels = []
   const random = seededRandom(71)
