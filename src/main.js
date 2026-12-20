@@ -22,6 +22,7 @@ import { Compare, wantsCompare, PAIRS } from './compare/compare.js'
 import { Settings, settingsWords } from './ui/settings.js'
 import { normalize } from './voice/commands.js'
 import { PinchPicker } from './input/pinchPicker.js'
+import { createAssistant, questionForAi } from './ai/assistant.js'
 
 import {
   setStatus, setTitle, setTopicTabs, setLegend, setGuide, showHands,
@@ -200,10 +201,47 @@ const onCommand = createVoiceControl(
     start: () => screens.start(),
     openTopic: (i) => screens.openTopic(i),
     showMenu: () => screens.showMenu(),
+    // a sentence the command reader did not understand: the AI helper tries (not during a quiz)
+    onUnknown: (guesses) => {
+      if (aiCommand || quiz.active || !assistant.ready) return false
+      assistant.handle(guesses[0])
+      return true
+    },
+    helpExtra: () => (assistant.ready && !quiz.active ? 'Or just ask a question, like: why is Mars red?' : ''),
   },
   voice,
   { heard: setVoiceHeard, reply: setVoiceReply }
 )
+
+// The AI helper (Gemini, free tier): understands other wordings and answers questions.
+// Needs a key in .env.local (see src/ai/gemini.js); without one, everything works as before.
+let aiCommand = false // true while a command chosen by the AI runs (it must not ask the AI again)
+const assistant = createAssistant({
+  context() {
+    const mode = screens.mode
+    const part = pointer.recentPart(3000)
+    return {
+      screen: { intro: 'front page', menu: 'the topic menu', compare: 'compare mode (two models side by side)' }[mode] || 'a topic',
+      topic: mode === 'topic' ? topic.name : null,
+      showing: mode === 'topic' ? topic.subtitle.replace(/\s*·\s*\d+ of \d+$/, '') : null,
+      compare: compare.active ? compare.pair.names(compare.pair.sides[0].topic, compare.pair.sides[1].topic).join(' vs ') : null,
+      pointing: part ? { name: part.userData.label, facts: part.userData.details || [] } : null,
+    }
+  },
+  run(text) {
+    aiCommand = true
+    try {
+      return onHeard([text]) !== false
+    } finally {
+      aiCommand = false
+    }
+  },
+  say(text) {
+    setVoiceReply(text)
+    voice.say(text)
+  },
+  reply: setVoiceReply,
+})
 // Settings: pointer speed, steadiness, sticky buttons, pinch sensitivity, hold times, speaking
 const settings = new Settings({ appSettings: APP_SETTINGS, voice, pointer, reply: setVoiceReply })
 const canOpenSettings = () => ['menu', 'topic', 'compare'].includes(screens.mode)
@@ -211,13 +249,21 @@ for (const id of ['settings-menu', 'settings-button']) {
   document.getElementById(id).addEventListener('click', () => settings.open())
 }
 
-// The quiz hears a sentence first ("B", "next", "stop quiz"…); "quiz me" starts one
+// The quiz hears a sentence first ("B", "next", "stop quiz"…); "quiz me" starts one.
+// Returns false if nobody understood the sentence.
 function onHeard(guesses) {
   const settingsWish = guesses.map((g) => settingsWords(normalize(g))).find(Boolean)
   if (settingsWish === 'close' || (settingsWish === 'open' && canOpenSettings())) {
     setVoiceHeard(guesses[0])
     if (settingsWish === 'open') settings.open()
     else settings.close()
+    return
+  }
+  // A real question ("why…", "how does…") goes to the AI helper, even if it contains a name the
+  // command reader knows. Not during a quiz (it would give the answers away).
+  if (!aiCommand && !quiz.active && assistant.ready && questionForAi(guesses)) {
+    setVoiceHeard(guesses[0])
+    assistant.handle(guesses[0])
     return
   }
   if (quiz.onHeard(guesses) || compare.onHeard(guesses)) {
@@ -250,7 +296,7 @@ function onHeard(guesses) {
     } else setVoiceReply('Say "start" first')
     return
   }
-  onCommand(guesses)
+  return onCommand(guesses)
 }
 
 // Quiz: starts from the menu's Quizzes tab, the "Quiz me" button, or by saying "quiz me"

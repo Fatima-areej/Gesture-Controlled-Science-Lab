@@ -2434,3 +2434,18 @@ body.settings-open .st-card {
 #menu.compare-tab .pair-pick .tc-text {
   flex-shrink: 0;
 }
+
+/* Voice card: a long answer folds to one line per row once it has been read out
+   (so the sticky note behind it shows again). Hover the card to read it all. */
+#voice-text.folded #voice-heard,
+#voice-text.folded #voice-reply {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#voice-card:hover #voice-text.folded #voice-heard,
+#voice-card:hover #voice-text.folded #voice-reply {
+  display: block;
+  -webkit-line-clamp: unset;
+}

@@ -1,3 +1,5 @@
+import { aiKey } from '../ai/gemini.js'
+
 // Everything on screen that is not 3D: page heading, tabs, sticky note, guide card, photo caption.
 const $ = (id) => document.getElementById(id)
 const pageEl = $('topic-page')
@@ -39,6 +41,7 @@ const GUIDE_ROWS = {
     ['"Saturn", "caffeine", "nucleus"', 'go straight there'],
     ['"zoom in", "open it", "turn left"', 'control the model'],
     ['"help"', 'hear everything you can say'],
+    ...(aiKey() ? [['Ask anything: "why is Mars red?"', 'the AI helper answers']] : []),
   ],
   mouse: (pull) => [
     ['Hover over a part', 'see its name and facts'],
@@ -226,6 +229,29 @@ const voiceCardEl = $('voice-card')
 const voiceStatusEl = $('voice-status')
 const voiceHeardEl = $('voice-heard')
 const voiceReplyEl = $('voice-reply')
+const voiceTextEl = $('voice-text')
+
+// A long answer makes the card tall (it covers the sticky note behind it). Once it has been read
+// out, it folds back to one line per row ("…"); hovering the card with the mouse shows it all again.
+export const VOICE_CARD_SETTINGS = {
+  foldAfterSpeechMs: 1500, // after the voice has finished
+  longText: 70,            // characters: shorter replies fit on one line anyway
+  readMsPerWord: 450,      // "Read aloud" off: time to read it yourself, then fold
+  readExtraMs: 3000,
+}
+let foldTimer = 0
+function unfoldVoiceCard() {
+  clearTimeout(foldTimer)
+  voiceTextEl.classList.remove('folded')
+}
+function foldVoiceCardIn(ms) {
+  clearTimeout(foldTimer)
+  foldTimer = setTimeout(function fold() {
+    // still being read out (a long answer): wait for the voice to finish
+    if (voiceCardEl.classList.contains('speaking')) return (foldTimer = setTimeout(fold, 500))
+    voiceTextEl.classList.add('folded')
+  }, ms)
+}
 
 const VOICE_STATUS = {
   off: 'Mic off · press <kbd>M</kbd> or click the mic',
@@ -239,19 +265,28 @@ const VOICE_STATUS = {
 
 // state: one of VOICE_STATUS. text (while 'hearing') = words heard so far
 export function setVoiceState(state, text) {
+  const wasSpeaking = voiceCardEl.classList.contains('speaking')
   voiceCardEl.className = state
+  if (state === 'hearing' || state === 'speaking') unfoldVoiceCard()
+  else if (wasSpeaking) foldVoiceCardIn(VOICE_CARD_SETTINGS.foldAfterSpeechMs) // the voice finished
   voiceStatusEl.innerHTML = VOICE_STATUS[state] || ''
   if (state === 'hearing' && text) voiceHeardEl.textContent = `"${text}"`
 }
 
 // The finished sentence the mic heard
 export function setVoiceHeard(text) {
+  unfoldVoiceCard()
   voiceHeardEl.textContent = `"${text}"`
 }
 
 // What the app did about it
 export function setVoiceReply(text) {
+  unfoldVoiceCard()
   voiceReplyEl.textContent = '→ ' + text
+  // a long reply folds once read: after the voice (see setVoiceState), or after reading time
+  // if it is not read aloud
+  const s = VOICE_CARD_SETTINGS
+  if (text.length > s.longText) foldVoiceCardIn(text.split(/\s+/).length * s.readMsPerWord + s.readExtraMs)
 }
 
 // ---------- Fists held: progress ring (two held fists open the menu) ----------

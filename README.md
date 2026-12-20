@@ -1,146 +1,93 @@
-# Gesture-Controlled 3D Virtual Science Lab
+# Gesture Controlled 3D Science Lab
 
-CS-337 (HCI + Computer Graphics) semester project.
-Students explore 3D science models with bare-hand gestures through a webcam: no mouse, no controllers.
-Built with **Three.js** (3D) and **MediaPipe Hand Landmarker** (hand tracking). Runs fully in the browser.
+Our CS 337 (HCI and Computer Graphics) semester project.
 
-## Run it
+Explore 3D science models with your bare hands through a webcam, your voice, or the mouse. Turn an atom, cut open the Earth, unzip DNA, fly through the solar system, take a quiz, or put two models side by side and compare them. Everything runs in the browser, built with Three.js for the 3D, MediaPipe for hand tracking and the Web Speech API for voice. A free Gemini AI helper understands questions in your own words.
 
-Requirements: [Node.js](https://nodejs.org) 18+ and a webcam.
+## Getting started
+
+You need Node.js 18 or newer, a webcam, and Chrome or Edge (for voice).
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the link Vite prints (usually http://localhost:5173) and allow camera access.
-Everything is local: the hand-tracking model (`public/models`), its WASM files (`public/wasm`) and the molecule data (`public/data`) are in the repo, so no internet is needed while running.
+Open the link that appears (usually http://localhost:5173) and allow the camera.
 
-## Screens
+## What's inside
 
-1. **Front page.** The title writes itself in pen. On the right, about 9,000 ink dots form a stippled drawing that morphs from an atom to DNA, a molecule, a cell, the inside of the Earth and Saturn. The dots move out of the way of your finger or mouse. **Start learning** (click, point and pinch, say "start", or press `Enter`) sends the dots flying to the outlines of the topic cards.
-2. **Menu.** One card per topic, each with a live, turning 3D preview. Point at a card and pinch, click it, press `1`–`7`, use `←` `→` and `Enter`, or say its name.
-3. **Topic.** The chosen card's 3D window grows into the full view. To go back: **hold both hands in fists** for a moment (a ring fills up first), say "menu", press `Esc`, or click "‹ All topics".
+**Front page.** The title writes itself, and thousands of ink dots morph between science drawings. Click Start learning, point at it and pinch, say "start", or press Enter.
 
-## Controls
+**Menu.** Three tabs:
 
-| Gesture | Does |
-|---|---|
-| Point with the index finger | Moves the cursor; pointing at a part shows its name and facts |
-| Pinch (thumb + index) and move | Rotates the model |
-| Pinch with both hands, move apart / together | Zoom in / out |
-| Both hands open and straight, move apart | Pull apart: cut open / unzip / spread (depends on the topic) |
-| Hold both hands in fists (about 0.7 s) | Back to the menu |
-| On the front page and menu: point, then pinch | Click the button or card under the cursor |
+* **All topics**: atom, Earth's layers, molecules, DNA, animal cell, plant cell and the solar system, each with a live 3D preview.
+* **Quizzes**: eight questions for the atom, the animal cell and the solar system. Some ask you to find a part on the real model. Your best score is saved.
+* **Compare**: six pairs side by side. Animal vs plant cell, atom vs atom, molecule vs molecule, Earth vs Mars (or the Moon), DNA vs RNA, and planet vs planet at true size. Point at a part and its twin lights up on the other side, with a red thread between them.
 
-Mouse / touch (same actions as the gestures, also for the gesture-vs-mouse study):
+**Settings.** Pointer speed, steadiness, how much the pointer slows down over buttons, pinch sensitivity, hold times, and whether answers are read aloud. Press S, say "settings", or use the Settings button.
 
-| Mouse | Touch | Does |
-|---|---|---|
-| Hover over a part | Tap a part | Shows its name and facts |
-| Drag (let go while moving = it keeps spinning) | One-finger drag | Rotates the model |
-| Scroll wheel | Two-finger pinch | Zoom |
-| Right-drag or Shift + drag, left / right | – | Pull apart, step by step |
-| Double-click | Double-tap | Open / close |
+## Using your hands
 
-Keyboard: `1`–`7` switch topic, `←` `→` next / previous variant (element, molecule, organelle…), `R` reset view.
+* **Point** with your index finger to move the pointer. Point at a part to see its name and facts.
+* **Pinch** (thumb and index finger) to choose a button or card, or pinch and move to turn the model.
+* **Pinch with both hands** and move them apart or together to zoom.
+* **Open both hands** and move them apart to pull the model apart (cut open, unzip, speed up time).
+* **Close both fists** for a moment to go back to the menu.
+* **In a quiz**, an open hand locks the model so pinching only picks answers, and a V sign (two fingers) frees it again.
 
-### Voice (Chrome or Edge, needs internet)
+A thin red ring fills around the pointer as your fingers close, so you can see what a pinch will choose. The pointer slows down a little over buttons to make them easier to hit.
 
-The mic turns on after the camera starts. `M` or the 🎤 button turns it on / off.
-Voice works together with pointing: point at a part and say **"what is this?"**. The app reads out its facts
-(it remembers the last part you pointed at for 3 seconds, so you can lower your hand while you speak; the part keeps glowing while its answer is read out).
+## Mouse and keyboard
 
-| Say | Does |
-|---|---|
-| "what is this?" / "tell me about this" | Reads out the part you point at (or the whole model if you point at nothing) |
-| "Earth", "show me DNA", "plant cell" | Switches topic |
-| "caffeine", "carbon", "mitochondria", "cell wall" | Jumps straight to that molecule / element / view |
-| "what is glucose?" | Jumps there and explains it |
-| "zoom in" / "bigger", "zoom out" / "smaller" | Zoom |
-| "open it" / "cut it open", "close it" | Pull apart / put back together |
-| "turn left / right / up / down", "turn around", "stop spinning" | Rotate |
-| "next", "previous", "reset" | Same as `→` `←` `R` |
-| "help", "stop" | Lists the commands / stops talking |
+* Hover over a part to see it, drag to turn, scroll to zoom, right drag or double click to pull apart.
+* Number keys open topics, arrow keys switch between variants (elements, molecules, planets), R resets the view, Esc goes back.
+* M turns the mic on or off, S opens settings. In the menu, Q and C switch to the Quizzes and Compare tabs. In a topic, C opens its comparison.
+* In a quiz, press A to D (or 1 to 4) to answer, Enter for the next question, S to skip.
 
-## Topics
+## Talking to it
 
-| # | Topic | Pull apart does | ← → switches |
-|---|---|---|---|
-| 1 | Atom (Bohr model) | Spreads the shells | 10 elements |
-| 2 | Earth | Cuts a wedge to show the layers | – |
-| 3 | Molecules (real PubChem data) | 3D → 2D textbook drawing | 10 molecules |
-| 4 | DNA | Unzips the double helix | – |
-| 5 | Animal cell | Cuts open / spreads parts | 7 views: whole cell, nucleus, mitochondrion, rough ER, Golgi, lysosome, centrioles |
-| 6 | Plant cell | Cuts open / separates layers | 3 views: whole cell, chloroplast, cell wall |
-| 7 | Solar system | Speeds up time (up to 60×) | 11 stops: overview, Sun, Mercury … Neptune, plus our Moon. The view flies smoothly to each one |
+Turn the mic on with M or the mic button. Point at a part and say **"what is this?"** to hear about it. You can also say a topic or a name ("DNA", "caffeine", "Saturn"), "zoom in", "open it", "turn left", "next", "quiz me", "compare", "menu" or "help".
 
-### Solar system details
+If Chrome stops listening for any reason, the app starts the mic again by itself. To see what the mic is doing, press F12 and look at the Console for lines starting with `[voice]`.
 
-- Dark "space" page while it is open (glowing things need a dark background); every other topic keeps the paper look.
-- The Sun is the only light: each planet has a day and a night side. Earth shows city lights at night, clouds and a thin blue atmosphere.
-- Jupiter's four big moons, Saturn's rings with Saturn's shadow on them, Uranus on its side, the Moon always showing Earth the same face.
-- Asteroid belt: 1,400 rocks drawn in one draw call (instancing).
-- Small planets have a bigger invisible target around them, so they are easy to point at.
-- Voice: "show me Saturn", "the Moon", "solar system", "speed up", "slow down", or point at a planet and ask "what is this?".
-- Sizes and distances are not to scale (real distances would make the planets invisible).
-- Planet images: [Solar System Scope](https://www.solarsystemscope.com/textures/), CC BY 4.0 (`public/textures/planets/`).
+## The AI helper
+
+With a free Gemini key, the voice understands any wording and answers questions:
+
+* "take me to the ringed planet" opens Saturn
+* "can you make it a little bigger" zooms in
+* "why does it need oxygen?" while pointing at a mitochondrion gives a short spoken answer about that part
+* follow up questions work too, like "and in plants?"
+
+The AI can only choose from the app's own commands, and it stays off during quizzes so it can't give away answers. Long answers fold back to one line once they've been read out; hover over the voice card to read them again.
+
+**Setting it up**
+
+1. Go to aistudio.google.com with a personal Google account (school accounts often don't get the free tier) and create an API key.
+2. Copy `.env.example`, name the copy `.env.local`, and paste your key after `VITE_GEMINI_API_KEY=`
+3. Restart `npm run dev`.
+
+Without a key everything else works as normal. Only your sentence and the names on screen are sent, never the camera or your voice. `.env.local` is never committed, but anyone using the app can see the key in their browser, so keep it private and never turn on billing for it.
 
 ## Project structure
 
 ```
-index.html              page layout (notebook-style UI)
+index.html            page layout
 src/
-  main.js               starts everything, main loop, keyboard
-  style.css             "Lab Notebook" light theme
-  tracking/             webcam + MediaPipe hand tracking, smoothing
-  gestures/             gesture detection (pinch, open palm, point…)
-  input/mouse.js        mouse + touch controls (drag, scroll, right-drag, double-click)
-  input/handCursor.js   point-and-pinch "mouse" for the front page and menu
-  ui/screens.js         front page, menu, and the animated moves between them (one renderer, many viewports)
-  scene/particles.js    the front-page ink-dot sculpture (shapes made by code, morphing on the GPU)
-  voice/
-    speech.js           microphone → text, text → spoken voice (Web Speech API)
-    commands.js         sentence → command (words for every topic, molecule, element, organelle)
-    voiceControl.js     carries out commands; "this" = the part being pointed at
-  scene/
-    scene.js            renderer, camera, lighting
-    interaction.js      rotate / zoom / pull-apart from gestures
-    pointer.js          index-finger cursor + hover labels
-    materials.js        glossy + organic (textured) materials, shader add-on
-    shapes.js           natural shapes made from noise (blobs, beans, sacs…)
-    effects.js          hover glow
-  topics/               one file per topic; each returns the same "topic" object
-    solar.js            solar system: planet data, lighting shaders, rings, belt, camera flights
-  ui/hud.js             title card, tabs, sticky-note legend, guide card, camera panel
-public/                 hand model, WASM, molecule data, Earth and planet textures
-scripts/download-molecules.mjs   re-downloads molecule data from PubChem (node scripts/download-molecules.mjs)
+  main.js             starts everything and runs the main loop
+  style.css           the notebook look
+  tracking/           webcam and hand tracking
+  gestures/           recognizing pinch, point, open hand, fist and V sign
+  input/              mouse, the menu hand cursor, pinch picking, the smart pointer
+  scene/              renderer, camera, turning and zooming, pointer and labels
+  topics/             one file per topic
+  quiz/               quiz questions and the quiz itself
+  compare/            compare mode and its pairs
+  voice/              speech recognition, speaking, and voice commands
+  ai/                 the Gemini AI helper
+  ui/                 front page, menu, settings, and everything drawn over the 3D
+public/               hand model, molecule data, Earth and planet pictures
 ```
 
-### Adding a topic
-
-A topic is a function returning:
-
-```js
-{ name, root, radius, subtitle, pullHint, legend,
-  setPullApart(t),   // t: 0 closed → 1 fully pulled apart
-  update(dt),        // called every frame
-  next?, previous?,  // optional variants for ← →
-  theme? }           // optional: 'space' gives the page a dark background
-```
-
-Add it to the `topics` list in `src/main.js`. For multi-view topics, see `createViewTopic` in `src/topics/cell.js`.
-
-## Roadmap
-
-- [x] Hand tracking, gestures, rotate / zoom / pull-apart, pointer + labels
-- [x] Topics: atom, Earth, molecules, DNA, animal cell, plant cell, solar system
-- [x] Mouse and touch controls
-- [x] Front page, topic menu with live 3D previews, animated transitions, fist / Esc / voice to go back
-- [ ] Quiz mode + results
-- [ ] Tutorial / help
-- [ ] Settings (incl. dark "chalkboard" theme)
-- [x] Voice commands + voice-and-pointing ("what is this?")
-- [ ] Deploy (Vercel / GitHub Pages), usability study (time, errors, SUS), report, video
-
-Note: `public/data/dna/1bna.pdb` (a real DNA crystal structure) is currently unused. It was kept for a possible "real atoms" DNA view.
+Planet pictures come from [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0).

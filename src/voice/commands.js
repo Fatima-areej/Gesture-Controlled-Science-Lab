@@ -55,6 +55,9 @@ const PLACES = [
   { topic: SOLAR, variant: 'neptune', words: ['neptune'] },
 ]
 
+// One name per place (for the AI helper: the names it may use in a command)
+export const PLACE_NAMES = [...new Set(PLACES.map((p) => p.words[0]))]
+
 // Every word with its place, longest first, so "carbon dioxide" wins over "carbon"
 // and "plant cell" wins over "cell".
 const NAMES = PLACES.flatMap((place) => place.words.map((word) => ({ word, place })))

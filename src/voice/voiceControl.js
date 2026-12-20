@@ -99,7 +99,7 @@ export function createVoiceControl(app, voice, show) {
       if (part) describePart(part)
       else describeTopic()
     },
-    help: () => answer(HELP_TEXT),
+    help: () => answer(HELP_TEXT + (app.helpExtra ? ' ' + app.helpExtra() : '')),
     quiet() {
       voice.hush()
       interaction.spin = { x: 0, y: 0, z: 0 }
@@ -171,14 +171,16 @@ export function createVoiceControl(app, voice, show) {
     answer(topic.subtitle.split('·')[0].trim())
   }
 
-  // Called with the recognizer's guesses for one finished sentence
+  // Called with the recognizer's guesses for one finished sentence.
+  // Returns false if it was not understood (app.onUnknown may still handle it: the AI helper).
   return function onHeard(guesses) {
     highlight(null) // a new sentence: the old answer is over
     show.heard(guesses[0])
     const command = parseCommand(guesses)
     if (!command) {
+      if (app.onUnknown && app.onUnknown(guesses)) return true
       show.reply('Not sure what you mean. Say "help"')
-      return
+      return false
     }
 
     const { action, target } = command
@@ -187,18 +189,19 @@ export function createVoiceControl(app, voice, show) {
       const topic = goTo(target)
       if (action === 'describe') describeTopic(topic)
       else answer(target.variant ? topic.subtitle.split('·')[0].trim() : topic.name)
-      return
+      return true
     }
     if (app.mode() !== 'topic') {
       onScreen(action)
-      return
+      return true
     }
     // A name that is already on screen: "what is caffeine?" while caffeine is shown
     if (target && action === 'describe') {
       describeTopic()
-      return
+      return true
     }
     if (action) ACTIONS[action]()
     else show.reply(`Already showing ${target.name}`)
+    return true
   }
 }
