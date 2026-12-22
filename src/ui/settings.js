@@ -93,10 +93,10 @@ const OPTIONS = [
     id: 'contrast',
     tab: 'seeing',
     title: 'High contrast',
-    help: 'White page, black text, solid borders on cards and labels',
-    choices: [['normal', 'Off'], ['high', 'On']],
+    help: 'Light: white page, black text. Dark: black page, white and yellow text',
+    choices: [['normal', 'Off'], ['light', 'Light'], ['dark', 'Dark']],
     apply(v) {
-      setHighContrast(v === 'high')
+      setHighContrast(v === 'normal' ? null : v)
     },
   },
   {
@@ -172,6 +172,7 @@ export class Settings {
     } catch {
       saved = {}
     }
+    if (saved.contrast === 'high') saved.contrast = 'light' // (high contrast used to be just On / Off)
     for (const o of OPTIONS) {
       const v = saved[o.id]
       this.values[o.id] = o.choices.some(([id]) => id === v) ? v : defaultOf(o)

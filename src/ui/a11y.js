@@ -10,9 +10,11 @@ export const A11Y = {
 
 const root = document.documentElement
 
-// High contrast: plain white page, black text, solid borders on every card and label
-export function setHighContrast(on) {
-  document.body.classList.toggle('hc', on)
+// High contrast. mode = null (off), 'light' (white page, black text) or 'dark' (black page,
+// white text, yellow headings and highlights). Both use the 'hc' class; dark adds 'hc-dark'.
+export function setHighContrast(mode) {
+  document.body.classList.toggle('hc', !!mode)
+  document.body.classList.toggle('hc-dark', mode === 'dark')
 }
 
 // Text size: every font size in style.css is multiplied by --ts

@@ -356,7 +356,7 @@ export function buildWholeCell(planes) {
           [COLORS.golgi, 'Golgi + vesicles'], [COLORS.lysosome, 'Lysosome'], [COLORS.centriole, 'Centrioles'],
           [COLORS.cytoskeleton, 'Cytoskeleton'],
         ],
-        'Press â†’ to look at each organelle on its own, in detail.'
+        'Press → to look at each organelle on its own, in detail.'
       ),
     },
     setPull() {},
@@ -758,7 +758,7 @@ export function buildLysosome(planes) {
   group.add(
     tag(makeInstances(pumpGeo, mat(COLORS.pump, { bump: 0 }), pumps), 'Proton pump', [
       'Pumps acid into the lysosome',
-      'Inside is as acidic as lemon juice (pH 4.5â€“5)',
+      'Inside is as acidic as lemon juice (pH 4.5 to 5)',
     ])
   )
   addLabel(labels, group, 'Proton pumps', new THREE.Vector3(-1.25, 0.7, 0.3), false)
@@ -826,7 +826,7 @@ function buildBarrel(tubeGeo, tubeMat, random, extras) {
     const radial = new THREE.Vector3(Math.cos(a), 0, Math.sin(a))
     const tangent = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a))
     const row = tangent.clone().multiplyScalar(Math.cos(lean)).addScaledVector(radial, -Math.sin(lean))
-    const triplet = tag(new THREE.Group(), 'Microtubule triplet', ['3 joined hollow tubes', 'A centriole has 9 of them in a ring: the "9 Ã— 3" pattern'])
+    const triplet = tag(new THREE.Group(), 'Microtubule triplet', ['3 joined hollow tubes', 'A centriole has 9 of them in a ring: the "9 × 3" pattern'])
     for (let j = 0; j < 3; j++) {
       const tube = new THREE.Mesh(tubeGeo, tubeMat)
       tube.position.copy(radial).multiplyScalar(0.5).addScaledVector(row, (j - 1) * 0.12)

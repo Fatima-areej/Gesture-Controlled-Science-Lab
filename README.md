@@ -28,7 +28,7 @@ Open the link that appears (usually http://localhost:5173) and allow the camera.
 **Settings.** Press S, say "settings", or use the Settings button. The card has two pages (press Tab or pinch the page name to switch):
 
 * **Hands:** pointer speed, steadiness, how much the pointer slows down over buttons, pinch sensitivity, hold times, and whether answers are read aloud.
-* **Seeing:** high contrast, bigger text, a bigger pointer with a brighter glow, colour blind safe colours (with marks on right and wrong answers and letters on every DNA base), and an easy to read font.
+* **Seeing:** high contrast (Light is white with black text, Dark is black with white and yellow text), bigger text, a bigger pointer with a brighter glow, colour blind safe colours (with marks on right and wrong answers and letters on every DNA base), and an easy to read font.
 
 ## Using your hands
 

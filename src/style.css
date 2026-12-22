@@ -2497,7 +2497,8 @@ body.settings-open .st-card {
    and the --ts (text size) and --pk (pointer size) variables.
    ===================================================================== */
 
-/* ----- High contrast: white page, black ink, solid borders, no see-through panels ----- */
+/* ----- High contrast. Light: white page, black ink. Dark: black page, white text, yellow highlights.
+   Both use the same rules below; only the --hc-* colors (and the theme variables) differ. ----- */
 body.hc {
   --paper: #ffffff;
   --grid-major: transparent;
@@ -2510,6 +2511,43 @@ body.hc {
   --card: #ffffff;
   --card-rule: transparent;
   --shadow: 0 0 0 2px #000000;
+  --hc-bg: #ffffff;     /* cards, buttons, labels */
+  --hc-fg: #000000;     /* their text */
+  --hc-line: #000000;   /* their borders */
+  --hc-head: #000000;   /* headings */
+  --hc-quiet: #4a4a4a;  /* answers you can no longer choose */
+  --hc-on-bg: #000000;  /* the chosen option */
+  --hc-on-fg: #ffffff;
+  --hc-focus: #fff3a6;  /* the settings row the keys change */
+  --hc-ring: #000000;   /* the finger pointer */
+  --hc-halo: #ffffff;
+  --hc-right: #1b7a3a;
+  --hc-right-bg: #dcf3e4;
+  --hc-wrong: #b00020;
+  --hc-wrong-bg: #fde3e5;
+}
+body.hc.hc-dark {
+  --paper: #000000;
+  --ink: #ffffff;
+  --ink-soft: #e6e6e6;
+  --red-pen: #ffd400;
+  --sticky: #3a3300;
+  --card: #000000;
+  --shadow: 0 0 0 2px #ffffff;
+  --hc-bg: #000000;
+  --hc-fg: #ffffff;
+  --hc-line: #ffffff;
+  --hc-head: #ffd400;
+  --hc-quiet: #bdbdbd;
+  --hc-on-bg: #ffd400;
+  --hc-on-fg: #000000;
+  --hc-focus: #3a3300;
+  --hc-ring: #ffd400;
+  --hc-halo: #000000;
+  --hc-right: #5cd65c;
+  --hc-right-bg: #0d2a12;
+  --hc-wrong: #ff6b6b;
+  --hc-wrong-bg: #2e0c0c;
 }
 body.hc #guide-card,
 body.hc #voice-card,
@@ -2517,59 +2555,167 @@ body.hc #quiz-panel,
 body.hc #compare-board,
 body.hc .st-card,
 body.hc .topic-pick {
-  border: 2px solid #000000;
+  border: 2px solid var(--hc-line);
   background-image: none;
 }
 body.hc .model-label,
 body.hc #part-label {
   border-width: 2px;
-  border-color: #000000;
-  background: #ffffff;
-  color: #000000;
+  border-color: var(--hc-line);
+  background: var(--hc-bg);
+  color: var(--hc-fg);
 }
-/* nothing faded: faint text is hard to read */
-body.hc .qz-option:disabled {
-  opacity: 1;
-  color: #4a4a4a;
+/* boxes that had a fixed white or tinted background */
+body.hc #camera-box,
+body.hc #mic-button,
+body.hc .qz-option,
+body.hc .qz-feedback,
+body.hc .qz-actions .qz-button,
+body.hc .cmp-chipbtn,
+body.hc .cmp-step,
+body.hc .cmp-stamp,
+body.hc .st-choice,
+body.hc .st-check,
+body.hc .st-reset,
+body.hc .st-tab,
+body.hc #quiz-button,
+body.hc #compare-button,
+body.hc #settings-button,
+body.hc #menu-tabs button {
+  background: var(--hc-bg);
+  color: var(--hc-fg);
 }
 body.hc .st-choice,
 body.hc .st-tab,
+body.hc .st-reset,
 body.hc .qz-option,
 body.hc .qz-button,
-body.hc .cmp-chipbtn {
-  border: 2px solid #000000;
+body.hc .cmp-chipbtn,
+body.hc #mic-button,
+body.hc #quiz-button,
+body.hc #compare-button,
+body.hc #settings-button,
+body.hc #menu-tabs button {
+  border: 2px solid var(--hc-line);
+}
+/* hovered or about to be pinched */
+body.hc .st-choice:hover,
+body.hc .st-choice.hand-hover,
+body.hc .st-tab:hover,
+body.hc .st-tab.hand-hover,
+body.hc .qz-option:hover:not(:disabled),
+body.hc .qz-option.hand-hover,
+body.hc #menu-tabs button:hover,
+body.hc #menu-tabs button.hand-hover {
+  background: var(--sticky);
+  color: var(--hc-fg);
 }
 body.hc .st-choice.active,
-body.hc .st-tab.active {
-  background: #000000;
-  color: #ffffff;
+body.hc .st-tab.active,
+body.hc #menu-tabs button.active {
+  background: var(--hc-on-bg);
+  color: var(--hc-on-fg);
   box-shadow: none;
 }
 body.hc .st-choice.active::after {
-  color: #ffffff;
+  color: var(--hc-on-fg);
+}
+body.hc .st-row.focus {
+  background: var(--hc-focus);
 }
 body.hc .st-help,
 body.hc .st-sub,
 body.hc .st-keys {
-  color: #1a1a1a;
+  color: var(--ink-soft);
 }
-/* the finger pointer: black ring with a white edge, so it shows on light and dark */
+/* nothing faded: faint text is hard to read */
+body.hc .qz-option:disabled {
+  opacity: 1;
+  color: var(--hc-quiet);
+}
+body.hc .qz-option.right {
+  border-color: var(--hc-right);
+  background: var(--hc-right-bg);
+  box-shadow: 0 0 0 2px var(--hc-right);
+  color: var(--hc-fg);
+}
+body.hc .qz-option.wrong {
+  border-color: var(--hc-wrong);
+  background: var(--hc-wrong-bg);
+  text-decoration-color: var(--hc-wrong);
+  color: var(--hc-fg);
+}
+body.hc .qz-feedback.right {
+  border-color: var(--hc-right);
+}
+body.hc .qz-feedback.wrong {
+  border-color: var(--hc-wrong);
+}
+/* headings in the heading color (yellow in dark) */
+body.hc #topic-name,
+body.hc .menu-head h2,
+body.hc .intro-title,
+body.hc .tc-name,
+body.hc .qz-title,
+body.hc .cmp-title,
+body.hc .st-head h2 {
+  color: var(--hc-head);
+}
+/* the finger pointer: a ring with an edge of the other color, so it shows on any background */
 body.hc #cursor {
-  border-color: #000000;
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 0 2px #ffffff;
+  border-color: var(--hc-ring);
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--hc-halo), inset 0 0 0 2px var(--hc-halo);
 }
 body.hc #cursor::after {
-  background: #000000;
+  background: var(--hc-ring);
 }
 body.hc #cursor.on-part,
 body.hc #cursor.ui-hover {
   border-color: var(--red-pen);
 }
-/* in space (dark background) the page itself stays dark: only the cards turn white */
+/* in space (dark background) the page itself stays dark: only the cards change */
 body.hc.space #topic-name,
 body.hc.space #topic-subtitle {
   color: #ffffff;
+}
+body.hc.hc-dark.space #topic-name {
+  color: var(--hc-head);
+}
+
+/* ----- Dark only ----- */
+/* the topic tabs had pastel backgrounds: black with a white edge, the open topic in yellow */
+body.hc.hc-dark .tab {
+  background: #000000;
+  border: 2px solid #ffffff;
+  border-top: none;
+  color: #ffffff;
+  opacity: 1;
+}
+body.hc.hc-dark .tab.active {
+  background: #ffd400;
+  color: #000000;
+}
+body.hc.hc-dark .tab kbd,
+body.hc.hc-dark .tab.active kbd {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+body.hc.hc-dark .cmp-row.pinned {
+  background: #3a3300;
+}
+body.hc.hc-dark .cmp-group.only-b .cmp-group-title,
+body.hc.hc-dark .qz-missed b {
+  color: #5cd65c;
+}
+body.hc.hc-dark .cmp-group.only-a .cmp-group-title {
+  color: #ff9f6b;
+}
+/* the front-page sculpture is drawn in dark ink: flip its colors so it shows on black
+   (only on the front page; the canvas is see-through, so only the dots change) */
+body.hc.hc-dark.mode-intro #scene-container > canvas {
+  filter: invert(1) hue-rotate(180deg);
 }
 
 /* ----- Colour-blind safe: blue = right, orange = wrong (Okabe and Ito palette), with marks ----- */
@@ -2641,10 +2787,46 @@ body.easy-font .cmp-body,
 body.easy-font #part-label {
   line-height: 1.55;
 }
+/* Lexend is wider than the handwriting, so the topic tabs get a little
+   narrower to stay clear of the header buttons */
+body.easy-font #topic-tabs {
+  gap: 6px;
+}
+body.easy-font .tab {
+  padding-left: 13px;
+  padding-right: 13px;
+  font-size: 22px;
+}
 body.cb .qz-missed b,
 body.cb .cmp-group.only-b .cmp-group-title {
   color: #0072b2;
 }
 body.cb .cmp-group.only-a .cmp-group-title {
   color: #b34700; /* the safe orange, a little darker so it reads on white */
+}
+/* colour-blind safe on the dark high contrast page: the same blue and orange, in their bright forms */
+body.hc.hc-dark.cb .qz-option.right {
+  border-color: #56b4e9;
+  background: #002a40;
+  box-shadow: 0 0 0 2px #56b4e9;
+}
+body.hc.hc-dark.cb .qz-option.wrong {
+  border-color: #e69f00;
+  background: #3a2600;
+  text-decoration-color: #e69f00;
+}
+body.hc.hc-dark.cb .qz-option.right::before,
+body.hc.hc-dark.cb .qz-missed b,
+body.hc.hc-dark.cb .cmp-group.only-b .cmp-group-title {
+  color: #56b4e9;
+}
+body.hc.hc-dark.cb .qz-option.wrong::before,
+body.hc.hc-dark.cb .cmp-group.only-a .cmp-group-title {
+  color: #e69f00;
+}
+body.hc.hc-dark.cb .qz-feedback.right {
+  border-color: #56b4e9;
+}
+body.hc.hc-dark.cb .qz-feedback.wrong {
+  border-color: #e69f00;
 }
