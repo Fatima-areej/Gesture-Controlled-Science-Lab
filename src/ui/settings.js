@@ -1,9 +1,11 @@
-// Settings: an index card where the person tunes the hand controls to their own hands.
+// Settings: an index card with two pages.
+//   Hands  — tune the hand controls to your own hands
+//   Seeing — accessibility: high contrast, text size, pointer size, colour-blind safe, easy-to-read font
 //
-// Every option has three choices; "Normal" is always the value the app was tuned with, so nothing
-// changes unless the person changes it. Choices are saved in the browser (localStorage).
-// It works with every input: pinch a choice (point + pinch, with the red ring), click it, press
-// 1-6 to pick a row and ← → to change it, or say "settings" / "close settings".
+// The default choice is always the app's own tuning and look, so nothing changes unless the person
+// changes it. Choices are saved in the browser (localStorage).
+// It works with every input: pinch a choice or a page tab (point + pinch, with the red ring), click it,
+// press Tab to change page, 1-6 to pick a row and ← → to change it, or say "settings" / "close settings".
 // A live "hand check" shows what the camera sees, and how far the fingers are from a pinch.
 import { POINTER_SETTINGS } from '../scene/pointer.js'
 import { HAND_CURSOR_SETTINGS } from '../input/handCursor.js'
@@ -11,6 +13,7 @@ import { STICKY_SETTINGS } from '../input/sticky.js'
 import { GESTURE_SETTINGS } from '../gestures/detector.js'
 import { PICK_SETTINGS, PinchPicker } from '../input/pinchPicker.js'
 import { QUIZ_SETTINGS } from '../quiz/quiz.js'
+import { setHighContrast, setTextScale, setPointerScale, setColorSafe, setEasyFont } from './a11y.js'
 
 const STORAGE_KEY = 'science-lab-settings'
 
@@ -84,7 +87,65 @@ const OPTIONS = [
       app.voice.muted = v === 'off'
     },
   },
+
+  // ----- "Seeing" tab: accessibility. Normal = the app's own look. -----
+  {
+    id: 'contrast',
+    tab: 'seeing',
+    title: 'High contrast',
+    help: 'White page, black text, solid borders on cards and labels',
+    choices: [['normal', 'Off'], ['high', 'On']],
+    apply(v) {
+      setHighContrast(v === 'high')
+    },
+  },
+  {
+    id: 'text',
+    tab: 'seeing',
+    title: 'Text size',
+    help: 'Bigger words on every card, label and button',
+    choices: [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']],
+    apply(v) {
+      setTextScale({ normal: 1, large: 1.2, xl: 1.4 }[v])
+    },
+  },
+  {
+    id: 'pointer',
+    tab: 'seeing',
+    title: 'Pointer size',
+    help: 'A bigger finger pointer, and a brighter glow on the part it points at',
+    choices: [['normal', 'Normal'], ['large', 'Large'], ['xl', 'Extra large']],
+    apply(v) {
+      setPointerScale({ normal: 1, large: 1.5, xl: 2 }[v], { normal: 1, large: 1.6, xl: 2.2 }[v])
+    },
+  },
+  {
+    id: 'colors',
+    tab: 'seeing',
+    title: 'Colour-blind safe',
+    help: 'Blue and orange colours, marks on right and wrong answers, DNA letters always shown',
+    choices: [['normal', 'Off'], ['safe', 'On']],
+    apply(v) {
+      setColorSafe(v === 'safe')
+    },
+  },
+  {
+    id: 'font',
+    tab: 'seeing',
+    title: 'Easy-to-read font',
+    help: 'A clear, evenly spaced font in place of the handwriting',
+    choices: [['normal', 'Off'], ['easy', 'On']],
+    apply(v) {
+      setEasyFont(v === 'easy')
+    },
+  },
 ]
+
+const TABS = [
+  { id: 'hands', title: 'Hands', sub: 'Tune the hand controls to your hands' },
+  { id: 'seeing', title: 'Seeing', sub: 'Make the screen easier to see and read' },
+]
+const tabOf = (o) => o.tab || 'hands'
 
 const defaultOf = (o) => o.defaultValue || 'normal'
 
@@ -128,7 +189,8 @@ export class Settings {
     const card = el('section', 'st-card')
     this.card = card
     const head = el('div', 'st-head')
-    head.append(el('h2', '', 'Settings'), el('span', 'st-sub', 'Tune the hand controls to your hands'))
+    this.subEl = el('span', 'st-sub', '')
+    head.append(el('h2', '', 'Settings'), this.subEl)
     const close = el('button', 'st-close', '×')
     close.type = 'button'
     close.title = 'Close (Esc)'
@@ -138,11 +200,25 @@ export class Settings {
     head.append(close)
     card.append(head)
 
-    this.rows = OPTIONS.map((o, i) => {
+    // Two pages: Hands (the hand controls) and Seeing (accessibility). Big tabs, easy to pinch.
+    const tabs = el('div', 'st-tabs')
+    this.tabButtons = TABS.map((t) => {
+      const b = el('button', 'st-tab', t.title)
+      b.type = 'button'
+      b.dataset.pick = ''
+      b.dataset.hand = ''
+      b.addEventListener('click', () => this.showTab(t.id))
+      tabs.append(b)
+      return { id: t.id, b }
+    })
+    card.append(tabs)
+
+    this.rows = OPTIONS.map((o) => {
       const row = el('div', 'st-row')
       const text = el('div', 'st-text')
       const title = el('div', 'st-title')
-      title.append(el('kbd', '', String(i + 1)), document.createTextNode(o.title))
+      const number = OPTIONS.filter((x) => tabOf(x) === tabOf(o)).indexOf(o) + 1 // keys 1-6 on each page
+      title.append(el('kbd', '', String(number)), document.createTextNode(o.title))
       text.append(title, el('div', 'st-help', o.help))
       const group = el('div', 'st-choices')
       const buttons = o.choices.map(([id, label]) => {
@@ -165,6 +241,7 @@ export class Settings {
     this.checkEl = el('div', 'st-hands', 'Show a hand to the camera')
     check.append(this.checkEl)
     card.append(check)
+    this.checkBox = check
 
     const foot = el('div', 'st-foot')
     const reset = el('button', 'st-reset', 'Back to defaults')
@@ -172,22 +249,40 @@ export class Settings {
     reset.dataset.pick = ''
     reset.dataset.hand = ''
     reset.addEventListener('click', () => this.reset())
-    foot.append(el('span', 'st-keys', 'Pinch or click a choice · keys 1-6 and ← → · Esc closes'), reset)
+    foot.append(el('span', 'st-keys', 'Pinch or click a choice · Tab changes page · keys 1-6 and ← → · Esc closes'), reset)
     card.append(foot)
 
     this.backdrop.append(card)
     document.body.append(this.backdrop)
+    this.tab = 'hands'
+    this.render()
+  }
+
+  // The options on the page that is showing
+  visible() {
+    return OPTIONS.filter((o) => tabOf(o) === this.tab)
+  }
+
+  showTab(id) {
+    if (!TABS.some((t) => t.id === id) || id === this.tab) return
+    this.tab = id
+    this.row = 0
     this.render()
   }
 
   render() {
+    const shown = this.visible()
     OPTIONS.forEach((o, i) => {
       for (const { id, b } of this.rows[i].buttons) {
         b.classList.toggle('active', this.values[o.id] === id)
         b.classList.toggle('default', id === defaultOf(o))
       }
-      this.rows[i].row.classList.toggle('focus', i === this.row)
+      this.rows[i].row.hidden = tabOf(o) !== this.tab
+      this.rows[i].row.classList.toggle('focus', o === shown[this.row])
     })
+    for (const { id, b } of this.tabButtons) b.classList.toggle('active', id === this.tab)
+    this.subEl.textContent = TABS.find((t) => t.id === this.tab).sub
+    this.checkBox.hidden = this.tab !== 'hands' // the hand check belongs to the hand controls
   }
 
   set(id, value) {
@@ -195,7 +290,8 @@ export class Settings {
     if (!o || !o.choices.some(([c]) => c === value)) return
     this.values[id] = value
     o.apply(value, this.app)
-    this.row = OPTIONS.indexOf(o)
+    this.tab = tabOf(o)
+    this.row = this.visible().indexOf(o)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(this.values))
     this.render()
     const label = o.choices.find(([c]) => c === value)[1]
@@ -305,19 +401,25 @@ export class Settings {
       this.close()
       return true
     }
+    if (e.key === 'Tab') {
+      e.preventDefault() // (the browser would move the focus instead)
+      this.showTab(this.tab === 'hands' ? 'seeing' : 'hands')
+      return true
+    }
+    const shown = this.visible()
     const n = parseInt(e.key)
-    if (n >= 1 && n <= OPTIONS.length) {
+    if (n >= 1 && n <= shown.length) {
       this.row = n - 1
       this.render()
       return true
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      this.row = (this.row + (e.key === 'ArrowDown' ? 1 : -1) + OPTIONS.length) % OPTIONS.length
+      this.row = (this.row + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length
       this.render()
       return true
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const o = OPTIONS[this.row]
+      const o = shown[this.row]
       const k = o.choices.findIndex(([id]) => id === this.values[o.id])
       const next = Math.min(o.choices.length - 1, Math.max(0, k + (e.key === 'ArrowRight' ? 1 : -1)))
       this.set(o.id, o.choices[next][0])

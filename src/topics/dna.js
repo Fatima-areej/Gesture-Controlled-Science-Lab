@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { organicMaterial } from '../scene/materials.js'
+import { A11Y } from '../ui/a11y.js'
 
 // The 4 DNA bases. A pairs with T (2 hydrogen bonds), G pairs with C (3 hydrogen bonds).
 const BASES = {
@@ -218,6 +219,8 @@ export function createDnaTopic(kind = 'dna') {
 
   const tmpA = new THREE.Vector3()
   const tmpB = new THREE.Vector3()
+  const letterPos = new THREE.Vector3() // (colour-blind safe letters: front or back of the helix?)
+  const centerPos = new THREE.Vector3()
 
   // pull 0 = closed helix, pull 1 = fully unzipped
   function layout(dt) {
@@ -234,8 +237,16 @@ export function createDnaTopic(kind = 'dna') {
         nuc.tip.copy(nuc.pos).addScaledVector(nuc.inward, dna.baseLength)
         nuc.ball.position.copy(nuc.pos)
         nuc.slab.position.copy(nuc.pos).addScaledVector(nuc.inward, dna.baseLength / 2)
-        nuc.label.position.copy(nuc.tip).addScaledVector(nuc.inward, 0.15)
-        nuc.label.element.style.opacity = t > 0.6 ? 1 : 0
+        if (A11Y.alwaysLetters) {
+          // Colour-blind safe setting: every base always shows its letter, on its own half of the rung.
+          // Letters on the far side of the helix are faded, so the ones in front stay easy to read.
+          nuc.label.position.copy(nuc.slab.position)
+          const behind = nuc.slab.getWorldPosition(letterPos).z < holder.getWorldPosition(centerPos).z - 0.05
+          nuc.label.element.style.opacity = behind ? 0.3 : 1
+        } else {
+          nuc.label.position.copy(nuc.tip).addScaledVector(nuc.inward, 0.15)
+          nuc.label.element.style.opacity = t > 0.6 ? 1 : 0
+        }
       }
 
       // Hydrogen bonds connect the two tips; they break (disappear) as soon as the pair starts opening

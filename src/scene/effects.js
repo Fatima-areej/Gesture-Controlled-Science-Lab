@@ -38,6 +38,9 @@ export function makeGlowSprite(color, opacity = 1) {
 
 const HOVER_LIGHT = new THREE.Color(0x444444)          // plain-colored parts (electrons, core ball)
 const HOVER_LIGHT_TEXTURED = new THREE.Color(0x151515) // textured parts (Earth): gentle, so the map stays clear
+// strength: 1 = normal. The "Pointer size" setting raises it so the pointed part stands out more.
+export const HOVER_SETTINGS = { strength: 1 }
+const hoverLight = new THREE.Color()
 
 // Make a part brighter while the user points at it.
 // Works with normal materials (emissive color) and our own shaders (glow uniform).
@@ -51,7 +54,7 @@ export function setGlow(obj, on) {
     } else if (m.emissive) {
       if (m.userData.baseEmissive === undefined) m.userData.baseEmissive = m.emissive.getHex()
       m.emissive.setHex(m.userData.baseEmissive)
-      if (on) m.emissive.add(m.map ? HOVER_LIGHT_TEXTURED : HOVER_LIGHT)
+      if (on) m.emissive.add(hoverLight.copy(m.map ? HOVER_LIGHT_TEXTURED : HOVER_LIGHT).multiplyScalar(HOVER_SETTINGS.strength))
     }
   })
 }

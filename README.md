@@ -25,7 +25,10 @@ Open the link that appears (usually http://localhost:5173) and allow the camera.
 * **Quizzes**: eight questions for the atom, the animal cell and the solar system. Some ask you to find a part on the real model. Your best score is saved.
 * **Compare**: six pairs side by side. Animal vs plant cell, atom vs atom, molecule vs molecule, Earth vs Mars (or the Moon), DNA vs RNA, and planet vs planet at true size. Point at a part and its twin lights up on the other side, with a red thread between them.
 
-**Settings.** Pointer speed, steadiness, how much the pointer slows down over buttons, pinch sensitivity, hold times, and whether answers are read aloud. Press S, say "settings", or use the Settings button.
+**Settings.** Press S, say "settings", or use the Settings button. The card has two pages (press Tab or pinch the page name to switch):
+
+* **Hands:** pointer speed, steadiness, how much the pointer slows down over buttons, pinch sensitivity, hold times, and whether answers are read aloud.
+* **Seeing:** high contrast, bigger text, a bigger pointer with a brighter glow, colour blind safe colours (with marks on right and wrong answers and letters on every DNA base), and an easy to read font.
 
 ## Using your hands
 
@@ -90,4 +93,4 @@ src/
 public/               hand model, molecule data, Earth and planet pictures
 ```
 
-Planet pictures come from [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0).
+Planet pictures come from [Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0). The easy to read font is [Lexend](https://fonts.google.com/specimen/Lexend) (SIL Open Font License).
