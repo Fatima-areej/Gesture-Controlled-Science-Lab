@@ -33,7 +33,7 @@ Open the link that appears (usually http://localhost:5173) and allow the camera.
 ## Using your hands
 
 * **Point** with your index finger to move the pointer. Point at a part to see its name and facts.
-* **Pinch** (thumb and index finger) to choose a button or card, or pinch and move to turn the model.
+* **Pinch** (thumb and index finger) to choose a button or card, or pinch and move to turn the model. Pinch a numbered tab at the top to jump to that topic.
 * **Pinch with both hands** and move them apart or together to zoom.
 * **Open both hands** and move them apart to pull the model apart (cut open, unzip, speed up time).
 * **Close both fists** for a moment to go back to the menu.

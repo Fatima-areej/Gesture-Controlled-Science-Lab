@@ -145,12 +145,14 @@ export function setTitle(name, subtitle, hasVariants, page) {
   variantKeysEl.style.display = hasVariants ? '' : 'none'
 }
 
-// Paper tabs (top-right)
+// Paper tabs (top-right). The other topics' tabs can be clicked or pinched (data-pick) to go there.
 export function setTopicTabs(names, current) {
   tabsEl.innerHTML = ''
   names.forEach((name, i) => {
     const tab = document.createElement('span')
     tab.className = 'tab' + (i === current ? ' active' : '')
+    tab.dataset.topic = i
+    if (i !== current) tab.dataset.pick = ''
     tab.style.setProperty('--tab-color', TAB_COLORS[i % TAB_COLORS.length])
     const key = document.createElement('kbd')
     key.textContent = i + 1

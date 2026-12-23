@@ -2387,6 +2387,24 @@ body.settings-open .st-card {
   outline-offset: 4px;
   border-radius: 6px;
 }
+/* The topic tabs 1-7: click or pinch one to go to that topic */
+#topic-tabs .tab[data-pick] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#topic-tabs .tab[data-pick]:hover,
+#topic-tabs .tab.hand-hover,
+#topic-tabs .tab.hand-lock {
+  opacity: 1;
+}
+#topic-tabs .tab.hand-hover {
+  outline: 2px dashed var(--ink);
+  outline-offset: -6px;
+}
+#topic-tabs .tab.hand-lock {
+  outline: 3px solid var(--red-pen);
+  outline-offset: -6px;
+}
 
 /* DNA vs RNA: facts in words, side by side */
 .cmp-facts {

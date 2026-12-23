@@ -160,6 +160,11 @@ const screens = createScreens({
   compare, enterCompare, leaveCompare,
 })
 document.getElementById('menu-button').addEventListener('click', () => screens.showMenu())
+// The paper tabs at the top: a click (or a pinch, see headerHands) opens that topic, like keys 1-7
+document.getElementById('topic-tabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-pick]')
+  if (tab && screens.mode === 'topic') switchTopic(Number(tab.dataset.topic))
+})
 
 // Mouse and touch: the same actions as the gestures
 new MouseInput(document.getElementById('scene-container'), interaction, pointer, () => noteInput('mouse'))
@@ -378,15 +383,15 @@ let lastTime = performance.now()
 let lastHands = []
 let fistTime = 0
 
-// The buttons at the top of a topic (All topics, Quiz me, Compare, Settings): a pinch on one
-// chooses it (and does not turn the model). Quiz and compare mode do the same with their own picker.
+// The buttons at the top of a topic (All topics, Quiz me, Compare, Settings) and the topic tabs 1-7:
+// a pinch on one chooses it (and does not turn the model). Quiz and compare mode do the same with their own picker.
 const headerPicker = new PinchPicker()
 let headerBlock = false
 let headerPinching = false
 function headerButtonAt(p) {
   if (!p) return null
   const under = document.elementFromPoint(p.x * window.innerWidth, p.y * window.innerHeight)
-  const button = under && under.closest('#topic-card [data-pick]')
+  const button = under && under.closest('#topic-card [data-pick], #topic-tabs [data-pick]')
   return button && !button.disabled ? button : null
 }
 function headerHands(hands) {
