@@ -154,16 +154,6 @@ Open the address shown in the terminal (usually `http://localhost:5173`) and all
 
 `.env.local` is ignored by Git and is never committed.
 
-## Deploying to Vercel
-
-The project deploys to Vercel as a standard Vite site. A small server function in `api/gemini.js` keeps the Gemini key on the server, so visitors never see it.
-
-1. Import the repository at [vercel.com/new](https://vercel.com/new). Vercel detects Vite automatically.
-2. Under **Settings › Environment Variables**, add `GEMINI_API_KEY` with your key. Do not add `VITE_GEMINI_API_KEY` here, because anything with that prefix is sent to the browser.
-3. Deploy. Every push to the main branch deploys again automatically.
-
-Without `GEMINI_API_KEY` the site still works in full, with the AI helper switched off.
-
 ## Project structure
 
 ```
