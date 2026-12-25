@@ -7,7 +7,7 @@
 //
 // Gemini only chooses from the app's own commands (so it can never do something the app can't),
 // and the commands it picks run through the same code as spoken ones.
-import { askGemini, aiKey, AI_SETTINGS } from './gemini.js'
+import { askGemini, aiAvailable, AI_SETTINGS } from './gemini.js'
 import { normalize, parseCommand, PLACE_NAMES } from '../voice/commands.js'
 
 // The sentences the app understands (what the AI may answer with)
@@ -150,7 +150,7 @@ The student said: "${sentence}"`
 
   return {
     get ready() {
-      return !!aiKey()
+      return aiAvailable()
     },
     handle,
   }

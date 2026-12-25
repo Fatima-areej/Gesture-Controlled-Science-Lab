@@ -5,7 +5,7 @@ const AXIS_Y = new THREE.Vector3(0, 1, 0)
 const AXIS_Z = new THREE.Vector3(0, 0, 1)
 
 export const INTERACTION_SETTINGS = {
-  rotateSpeed: 4,          // how much the model turns when the hand moves (bigger = faster)
+  rotateSpeed: 3,          // how much the model turns when the hand moves (bigger = faster)
   twistSpeed: 1.0,         // 1 = model rolls exactly as much as the wrist
   twistDeadZone: 0.01,     // ignore tiny wrist turns (radians), so moving doesn't cause rolling
   maxSpin: 0.3,            // safety limit per frame, stops crazy jumps

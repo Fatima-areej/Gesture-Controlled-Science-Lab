@@ -4,6 +4,10 @@
 //     VITE_GEMINI_API_KEY=your-key-here
 // then restart "npm run dev". Without a key the app works as before, just without the AI helper.
 //
+// On the deployed site (Vercel) there is no key in the browser: requests go to /api/gemini, a small
+// server function that holds the key (see api/gemini.js). The app asks it once at startup whether
+// a key is set there, and turns the AI helper on only if so.
+//
 // Only short text is sent: the sentence you said and what is on screen (topic, the part you point
 // at). Never the camera picture or your voice recording.
 
@@ -20,8 +24,20 @@ export const AI_SETTINGS = {
 
 const URL = 'https://generativelanguage.googleapis.com/v1beta/models/'
 
-export function aiKey() {
-  return (import.meta.env.VITE_GEMINI_API_KEY || '').trim()
+const LOCAL_KEY = (import.meta.env.VITE_GEMINI_API_KEY || '').trim()
+const PROXY = '/api/gemini'
+let proxyReady = false
+if (!LOCAL_KEY) {
+  // Anywhere without that server function (npm run dev) this fails quietly and the AI stays off
+  fetch(PROXY)
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => { proxyReady = data?.ready === true })
+    .catch(() => {})
+}
+
+// True when the AI helper can be used (a key on this computer, or one on the deployed site's server)
+export function aiAvailable() {
+  return !!LOCAL_KEY || proxyReady
 }
 
 export class AiError extends Error {
@@ -37,8 +53,7 @@ let busyUntil = 0
 // Ask Gemini. system = how it should behave, prompt = the question,
 // schema = the shape of the JSON answer (Gemini fills it in). Returns the parsed JSON.
 export async function askGemini({ system, prompt, schema, temperature = 0.3 }) {
-  const key = aiKey()
-  if (!key) throw new AiError('nokey', 'No Gemini key')
+  if (!aiAvailable()) throw new AiError('nokey', 'No Gemini key')
   if (!navigator.onLine) throw new AiError('offline', 'No internet')
   if (performance.now() < busyUntil) throw new AiError('busy', 'Free limit reached, waiting')
 
@@ -64,12 +79,20 @@ export async function askGemini({ system, prompt, schema, temperature = 0.3 }) {
     const timer = setTimeout(() => stop.abort(), AI_SETTINGS.timeoutMs)
     let res
     try {
-      res = await fetch(`${URL}${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify(body),
-        signal: stop.signal,
-      })
+      // With a key here: straight to Gemini. Without: through the site's server function (same answers)
+      res = LOCAL_KEY
+        ? await fetch(`${URL}${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': LOCAL_KEY },
+          body: JSON.stringify(body),
+          signal: stop.signal,
+        })
+        : await fetch(`${PROXY}?model=${encodeURIComponent(model)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: stop.signal,
+        })
     } catch (e) {
       throw new AiError(e.name === 'AbortError' ? 'timeout' : 'offline', e.message)
     } finally {

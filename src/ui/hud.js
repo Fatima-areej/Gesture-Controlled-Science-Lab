@@ -1,4 +1,4 @@
-import { aiKey } from '../ai/gemini.js'
+import { aiAvailable } from '../ai/gemini.js'
 
 // Everything on screen that is not 3D: page heading, tabs, sticky note, guide card, photo caption.
 const $ = (id) => document.getElementById(id)
@@ -41,7 +41,7 @@ const GUIDE_ROWS = {
     ['"Saturn", "caffeine", "nucleus"', 'go straight there'],
     ['"zoom in", "open it", "turn left"', 'control the model'],
     ['"help"', 'hear everything you can say'],
-    ...(aiKey() ? [['Ask anything: "why is Mars red?"', 'the AI helper answers']] : []),
+    ...(aiAvailable() ? [['Ask anything: "why is Mars red?"', 'the AI helper answers']] : []),
   ],
   mouse: (pull) => [
     ['Hover over a part', 'see its name and facts'],
